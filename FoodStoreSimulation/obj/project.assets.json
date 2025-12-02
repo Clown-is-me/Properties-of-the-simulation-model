@@ -560,11 +560,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj",
+      "projectUniqueName": "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj",
       "projectName": "FoodStoreSimulation",
-      "projectPath": "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj",
+      "projectPath": "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj",
       "packagesPath": "C:\\Users\\ktylh\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation\\obj\\",
+      "outputPath": "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\ktylh\\AppData\\Roaming\\NuGet\\NuGet.Config",

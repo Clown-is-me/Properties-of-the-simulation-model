@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "dtvRzcr/jME=",
+  "dgSpecHash": "zpTd3VAJoPQ=",
   "success": true,
-  "projectFilePath": "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation.Tests\\FoodStoreSimulation.Tests.csproj",
+  "projectFilePath": "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation.Tests\\FoodStoreSimulation.Tests.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\ktylh\\.nuget\\packages\\coverlet.collector\\6.0.2\\coverlet.collector.6.0.2.nupkg.sha512",
     "C:\\Users\\ktylh\\.nuget\\packages\\harfbuzzsharp\\7.3.0.3\\harfbuzzsharp.7.3.0.3.nupkg.sha512",

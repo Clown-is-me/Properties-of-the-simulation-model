@@ -1510,11 +1510,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation.Tests\\FoodStoreSimulation.Tests.csproj",
+      "projectUniqueName": "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation.Tests\\FoodStoreSimulation.Tests.csproj",
       "projectName": "FoodStoreSimulation.Tests",
-      "projectPath": "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation.Tests\\FoodStoreSimulation.Tests.csproj",
+      "projectPath": "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation.Tests\\FoodStoreSimulation.Tests.csproj",
       "packagesPath": "C:\\Users\\ktylh\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation.Tests\\obj\\",
+      "outputPath": "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation.Tests\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\ktylh\\AppData\\Roaming\\NuGet\\NuGet.Config",
@@ -1531,8 +1531,8 @@
         "net9.0": {
           "targetAlias": "net9.0",
           "projectReferences": {
-            "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj": {
-              "projectPath": "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj"
+            "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj": {
+              "projectPath": "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj"
             }
           }
         }

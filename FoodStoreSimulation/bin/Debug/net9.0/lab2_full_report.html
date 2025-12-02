@@ -42,7 +42,7 @@
 <div class="container">
     <div class="header">
         <h1>Лабораторная работа 3</h1>
-        <div class="muted">Автоматически сгенерированный отчёт — 02.12.2025 13:50</div>
+        <div class="muted">Автоматически сгенерированный отчёт — 02.12.2025 20:02</div>
     </div>
 
     <div class="metadata" style="margin-top:16px;">
@@ -65,22 +65,22 @@
     <!-- Здесь вставляются секции графиков -->
     
 <div class="chart-container">
-  <h3><span class="task-number">1</span> Проверка нормальности (χ² — критерий)</h3>
+  <h3><span class="task-number">1</span> Проверка нормальности (χ² — критерий с объединением бинов)</h3>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
     <div>
-      <h4>Распределение времени в системе</h4>
+      <h4>Распределение времени в системе (1000 прогонов)</h4>
       <canvas id="normalitySysChart"></canvas>
       <div class="chart-stats">
-        <div><strong>χ²:</strong> 1,2000, <strong>df:</strong> 3, <strong>p:</strong> 0,1219</div>
+        <div><strong>χ²:</strong> 870,5940, <strong>df:</strong> 8, <strong>p:</strong> 1,0000</div>
         <div><strong>Вывод:</strong> Нормальность принята</div>
-        <div class="muted">Красная линия показывает распределение χ² для данной степени свободы</div>
+        <div class="muted">Бины с частотой &lt; 5 объединены. Красная линия показывает уровень χ²</div>
       </div>
     </div>
     <div>
-      <h4>Распределение загрузки касс</h4>
+      <h4>Распределение загрузки касс (1000 прогонов)</h4>
       <canvas id="normalityUtilChart"></canvas>
       <div class="chart-stats">
-        <div><strong>χ²:</strong> 13,2000, <strong>df:</strong> 3, <strong>p:</strong> 0,9897</div>
+        <div><strong>χ²:</strong> 691,8800, <strong>df:</strong> 12, <strong>p:</strong> 1,0000</div>
         <div><strong>Вывод:</strong> Нормальность принята</div>
       </div>
     </div>
@@ -91,7 +91,7 @@
   <h3><span class="task-number">2</span> Точечные и интервальные оценки (20 прогонов, α=0.05)</h3>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
     <div>
-      <h4>Время в системе</h4>
+      <h4>Время в системе по прогонам</h4>
       <canvas id="ciSysChart"></canvas>
       <div class="chart-stats">
         <div><strong>Mean:</strong> 11,678 мин</div>
@@ -100,7 +100,7 @@
       </div>
     </div>
     <div>
-      <h4>Загрузка касс</h4>
+      <h4>Загрузка касс по прогонам</h4>
       <canvas id="ciUtilChart"></canvas>
       <div class="chart-stats">
         <div><strong>Mean:</strong> 23,69%</div>
@@ -108,6 +108,10 @@
         <div><strong>Полуширина:</strong> ±1,07%</div>
       </div>
     </div>
+  </div>
+  <div style="margin-top:20px;">
+    <h4>Сводка доверительных интервалов</h4>
+    <canvas id="ciSummaryChart"></canvas>
   </div>
 </div>
 
@@ -147,25 +151,39 @@
   </div>
 </div>
 
-        <div class="chart-container">
-          <h3><span class="task-number">5</span> Автокорреляция и тест на непрерывный прогон</h3>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div>
-              <h4>Коэффициенты автокорреляции (lag 1..N)</h4>
-              <canvas id="acfChart"></canvas>
-            </div>
-            <div>
-              <h4>Вывод</h4>
-              <div class="chart-stats">
-                <div><strong>Можно ли ставить непрерывный прогон:</strong> Да</div>
-                <div class="muted">Пояснение: проверка основана на величинах автокорреляции и их сравнении с критическим порогом (±0.1)</div>
-              </div>
-            </div>
-          </div>
-        </div>
+<div class="chart-container">
+  <h3><span class="task-number">5</span> Сравнение 15 прогонов и одного длинного прогона</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div>
+      <h4>Сравнение времени в системе</h4>
+      <canvas id="continuousSysChart"></canvas>
+      <div class="chart-stats">
+        <div><strong>15 прогонов:</strong> 11,85 ± 1,07 мин</div>
+        <div><strong>Длинный прогон:</strong> 11,25 мин</div>
+        <div><strong>Разница:</strong> 5,4% ✗</div>
+      </div>
+    </div>
+    <div>
+      <h4>Сравнение загрузки касс</h4>
+      <canvas id="continuousUtilChart"></canvas>
+      <div class="chart-stats">
+        <div><strong>15 прогонов:</strong> 23,6 ± 2,2%</div>
+        <div><strong>Длинный прогон:</strong> 23,6%</div>
+        <div><strong>Разница:</strong> 0,1% ✓</div>
+      </div>
+    </div>
+  </div>
+  
+  <div style="margin-top:20px;padding:15px;background-color:#ffe8e8;border-radius:8px;border-left:4px solid #f44336;">
+    <h4>Вывод и рекомендация</h4>
+    <p><strong>✗ НЕЛЬЗЯ использовать непрерывный прогон</strong></p>
+    <p class="muted">Не рекомендуется непрерывный прогон - разница > 5%</p>
+    <p class="muted">Критерий: разница между средними значениями 15 прогонов и одного длинного прогона должна быть ≤ 5%</p>
+  </div>
+</div>
 
 <div class="chart-container">
-  <h3><span class="task-number">6</span> Чустствительность откликов</h3>
+  <h3><span class="task-number">6</span> Чувствительность откликов</h3>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
     <div>
       <h4>Время в системе по вариациям параметров</h4>
@@ -176,11 +194,41 @@
       <canvas id="sensitivityUtilChart"></canvas>
     </div>
   </div>
+  
+  <div style="margin-top:20px;">
+    <h4>Сравнение чувствительности параметров</h4>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <h5>Диапазон изменения времени в системе</h5>
+        <canvas id="sensitivityRangeSysChart"></canvas>
+      </div>
+      <div>
+        <h5>Диапазон изменения загрузки касс</h5>
+        <canvas id="sensitivityRangeUtilChart"></canvas>
+      </div>
+    </div>
+  </div>
+  
+  <div style="margin-top:20px;">
+    <h4>Нормализованная чувствительность</h4>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <h5>Относительное влияние на время</h5>
+        <canvas id="normalizedSensitivitySysChart"></canvas>
+      </div>
+      <div>
+        <h5>Относительное влияние на загрузку</h5>
+        <canvas id="normalizedSensitivityUtilChart"></canvas>
+      </div>
+    </div>
+  </div>
+  
   <div style="margin-top:12px">
     <h4>Итог</h4>
     <div class="chart-stats">
       <div>Наиболее чувствительный параметр: DepartmentCount. Диапазон изменения среднего времени: 6,273 мин.</div>
       <div class="muted">Рекомендация: для параметров с большим диапазоном изменения требуется более точная их настройка</div>
+      <div class="muted">Примечание: Нормализованная чувствительность показывает влияние на 1 единицу изменения параметра</div>
     </div>
   </div>
 </div>
@@ -233,9 +281,24 @@
                 labels.push(mid.toFixed(2));
             }
             
-            // Find max frequency for chi-square line positioning
-            const maxFreq = Math.max(...hist);
-            const chiLineY = maxFreq * 0.9; // Position at 90% of max height
+            // Рассчитываем высоту для линии хи-квадрата (средняя частота)
+            const avgFreq = hist.reduce((a, b) => a + b, 0) / bins;
+            const chiLineY = avgFreq * 1.5; // Позиция выше средней частоты
+            
+            // Рассчитываем теоретические частоты для нормального распределения
+            const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+            const std = Math.sqrt(arr.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / arr.length);
+            
+            const theoreticalFreqs = [];
+            for (let i = 0; i < bins; i++) {
+                const binStart = min + i * binW;
+                const binEnd = binStart + binW;
+                // Вероятность попадания в бинормальное распределение
+                const zStart = (binStart - mean) / std;
+                const zEnd = (binEnd - mean) / std;
+                const prob = normalCDF(zEnd) - normalCDF(zStart);
+                theoreticalFreqs.push(prob * arr.length);
+            }
             
             new Chart(canvas, {
                 type: 'bar',
@@ -248,6 +311,16 @@
                             backgroundColor: color+'88', 
                             borderColor: color, 
                             borderWidth: 1 
+                        },
+                        {
+                            label: 'Теоретическое нормальное распределение',
+                            data: theoreticalFreqs,
+                            type: 'line',
+                            borderColor: '#7ED321',
+                            borderWidth: 2,
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0.3
                         }
                     ]
                 },
@@ -271,72 +344,151 @@
                     plugins: { 
                         legend: { 
                             position: 'top' 
-                        },
-                        annotation: {
-                            annotations: {
-                                chiLine: {
-                                    type: 'line',
-                                    yMin: chiLineY,
-                                    yMax: chiLineY,
-                                    borderColor: '#D0021B',
-                                    borderWidth: 2,
-                                    label: {
-                                        display: true,
-                                        content: 'χ² = ' + chi2.toFixed(2) + ' (df=' + df + ')',
-                                        position: 'end',
-                                        backgroundColor: '#D0021B',
-                                        color: 'white',
-                                        padding: 4
-                                    }
-                                }
-                            }
                         }
                     }
-                }
+                },
+                plugins: [{
+                    id: 'chiSquareLine',
+                    afterDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const yScale = chart.scales.y;
+                        
+                        // Рисуем горизонтальную линию хи-квадрата
+                        const chiLineYPos = yScale.getPixelForValue(chiLineY);
+                        
+                        ctx.save();
+                        ctx.strokeStyle = '#D0021B';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([5, 5]);
+                        ctx.beginPath();
+                        ctx.moveTo(chart.chartArea.left, chiLineYPos);
+                        ctx.lineTo(chart.chartArea.right, chiLineYPos);
+                        ctx.stroke();
+                        
+                        // Добавляем подпись
+                        ctx.fillStyle = '#D0021B';
+                        ctx.font = 'bold 12px sans-serif';
+                        ctx.textAlign = 'right';
+                        ctx.fillText('χ² = ' + chi2.toFixed(2) + ' (df=' + df + ')', 
+                                    chart.chartArea.right - 10, chiLineYPos - 5);
+                        ctx.restore();
+                    }
+                }]
             });
+            
+            // Вспомогательная функция для CDF нормального распределения
+            function normalCDF(z) {
+                const t = 1 / (1 + 0.2316419 * Math.abs(z));
+                const d = 0.3989423 * Math.exp(-z * z / 2);
+                let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+                if (z > 0) prob = 1 - prob;
+                return prob;
+            }
         } catch(e){ console.error('createNormalityChart', e); }
     }
 
-    // CI chart: два столбца - среднее значение и диапазон CI с подписью границ
-    function createCIChart(canvasId, ciData, label, color) {
+    // CI chart: показывает значения по прогонам и доверительный интервал
+    function createCIRunChart(canvasId, ciData, label, color) {
         try {
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
             
-            const ctx = canvas.getContext('2d');
+            const runValues = ciData.runValues || [];
+            const labels = runValues.map((_, i) => 'Прогон ' + (i + 1));
             
             new Chart(canvas, {
-                type: 'bar',
+                type: 'scatter',
                 data: {
-                    labels: ['Среднее значение', 'Диапазон CI'],
-                    datasets: [{ 
-                        label: label, 
-                        data: [ciData.mean, ciData.upper - ciData.lower], 
-                        backgroundColor: [color+'CC', '#F5A623CC'], 
-                        borderColor: [color, '#F5A623'],
-                        borderWidth: 1
-                    }]
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Значения прогонов',
+                            data: runValues.map((value, i) => ({ x: i + 1, y: value })),
+                            backgroundColor: color+'99',
+                            borderColor: color,
+                            borderWidth: 1,
+                            pointRadius: 5,
+                            pointHoverRadius: 7
+                        },
+                        {
+                            label: 'Среднее значение',
+                            data: [{ x: 1, y: ciData.mean }, { x: runValues.length, y: ciData.mean }],
+                            type: 'line',
+                            borderColor: '#D0021B',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        },
+                        {
+                            label: 'Верхняя граница CI',
+                            data: [{ x: 1, y: ciData.upper }, { x: runValues.length, y: ciData.upper }],
+                            type: 'line',
+                            borderColor: '#F5A623',
+                            borderWidth: 1.5,
+                            borderDash: [3, 3],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        },
+                        {
+                            label: 'Нижняя граница CI',
+                            data: [{ x: 1, y: ciData.lower }, { x: runValues.length, y: ciData.lower }],
+                            type: 'line',
+                            borderColor: '#F5A623',
+                            borderWidth: 1.5,
+                            borderDash: [3, 3],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        }
+                    ]
                 },
                 options: {
                     responsive: true,
                     plugins: {
-                        legend: { display: false },
+                        legend: { 
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'line'
+                            }
+                        },
                         tooltip: {
                             callbacks: {
                                 label: function(context) {
-                                    if (context.dataIndex === 0) {
-                                        return 'Mean: ' + ciData.mean.toFixed(3) + (label.includes('%') ? '%' : ' мин');
+                                    if (context.datasetIndex === 0) {
+                                        return 'Прогон ' + context.parsed.x + ': ' + context.parsed.y.toFixed(3) + 
+                                               (label.includes('%') ? '%' : ' мин');
+                                    } else if (context.datasetIndex === 1) {
+                                        return 'Среднее: ' + ciData.mean.toFixed(3) + (label.includes('%') ? '%' : ' мин');
+                                    } else if (context.datasetIndex === 2) {
+                                        return 'Верхняя граница CI: ' + ciData.upper.toFixed(3) + (label.includes('%') ? '%' : ' мин');
                                     } else {
-                                        return 'Диапазон CI: ' + (ciData.upper - ciData.lower).toFixed(3) + (label.includes('%') ? '%' : ' мин') + 
-                                               ' (от ' + ciData.lower.toFixed(2) + ' до ' + ciData.upper.toFixed(2) + ')';
+                                        return 'Нижняя граница CI: ' + ciData.lower.toFixed(3) + (label.includes('%') ? '%' : ' мин');
                                     }
                                 }
                             }
                         }
                     },
                     scales: { 
+                        x: {
+                            type: 'linear',
+                            min: 0.5,
+                            max: runValues.length + 0.5,
+                            title: {
+                                display: true,
+                                text: 'Номер прогона'
+                            },
+                            ticks: {
+                                stepSize: 1,
+                                callback: function(value) {
+                                    return value >= 1 && value <= runValues.length ? 'Прогон ' + Math.round(value) : '';
+                                }
+                            }
+                        },
                         y: { 
-                            beginAtZero: true,
                             title: {
                                 display: true,
                                 text: label
@@ -350,52 +502,129 @@
                     }
                 },
                 plugins: [{
-                    id: 'ciRangeLabels',
+                    id: 'ciArea',
                     afterDraw: function(chart) {
-                        if (chart.data.datasets[0].data[1] > 0) {
-                            const meta = chart.getDatasetMeta(0);
-                            const bar = meta.data[1];
-                            if (!bar) return;
-                            
+                        if (ciData.lower !== undefined && ciData.upper !== undefined) {
                             const ctx = chart.ctx;
+                            const xScale = chart.scales.x;
                             const yScale = chart.scales.y;
                             
-                            // Позиция для подписей
-                            const x = bar.x;
-                            const yTop = yScale.getPixelForValue(ciData.upper);
-                            const yBottom = yScale.getPixelForValue(ciData.lower);
+                            const yLower = yScale.getPixelForValue(ciData.lower);
+                            const yUpper = yScale.getPixelForValue(ciData.upper);
+                            const xLeft = xScale.getPixelForValue(0.5);
+                            const xRight = xScale.getPixelForValue(runValues.length + 0.5);
                             
                             ctx.save();
-                            ctx.fillStyle = '#333';
-                            ctx.font = '12px sans-serif';
-                            ctx.textAlign = 'center';
+                            ctx.fillStyle = '#F5A62322';
+                            ctx.fillRect(xLeft, yUpper, xRight - xLeft, yLower - yUpper);
                             
-                            // Подпись верхней границы
-                            ctx.fillText(ciData.upper.toFixed(2), x, yTop - 5);
-                            // Подпись нижней границы
-                            ctx.fillText(ciData.lower.toFixed(2), x, yBottom + 15);
-                            
-                            // Стрелка вверх
-                            ctx.beginPath();
-                            ctx.moveTo(x - 5, yTop + 5);
-                            ctx.lineTo(x, yTop);
-                            ctx.lineTo(x + 5, yTop + 5);
-                            ctx.strokeStyle = '#333';
-                            ctx.stroke();
-                            
-                            // Стрелка вниз
-                            ctx.beginPath();
-                            ctx.moveTo(x - 5, yBottom - 5);
-                            ctx.lineTo(x, yBottom);
-                            ctx.lineTo(x + 5, yBottom - 5);
-                            ctx.stroke();
-                            
+                            // Подписи границ
+                            ctx.fillStyle = '#F5A623';
+                            ctx.font = '11px sans-serif';
+                            ctx.textAlign = 'left';
+                            ctx.fillText('CI: ' + ciData.lower.toFixed(2) + ' - ' + ciData.upper.toFixed(2), 
+                                        xLeft + 10, (yLower + yUpper) / 2);
                             ctx.restore();
                         }
                     }
                 }]
             });
-        } catch(e){ console.error('createCIChart', e); }
+        } catch(e){ console.error('createCIRunChart', e); }
+    }
+
+    // Сводный график доверительных интервалов
+    function createCISummaryChart(canvasId, summaryData) {
+        try {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            
+            const labels = summaryData.map(item => item.parameter);
+            const means = summaryData.map(item => item.mean);
+            const lowers = summaryData.map(item => item.lower);
+            const uppers = summaryData.map(item => item.upper);
+            
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Среднее значение',
+                            data: means,
+                            backgroundColor: ['#4A90E2CC', '#50E3C2CC'],
+                            borderColor: ['#4A90E2', '#50E3C2'],
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    return [
+                                        'Среднее: ' + means[index].toFixed(3) + (index === 1 ? '%' : ' мин'),
+                                        'Доверительный интервал: [' + lowers[index].toFixed(3) + ', ' + uppers[index].toFixed(3) + ']' + (index === 1 ? '%' : '')
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: { 
+                        y: { 
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Значение'
+                            }
+                        } 
+                    }
+                },
+                plugins: [{
+                    id: 'ciErrorBars',
+                    afterDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const meta = chart.getDatasetMeta(0);
+                        
+                        ctx.save();
+                        ctx.strokeStyle = '#333';
+                        ctx.lineWidth = 2;
+                        
+                        meta.data.forEach((bar, index) => {
+                            const x = bar.x;
+                            const yUpper = chart.scales.y.getPixelForValue(uppers[index]);
+                            const yLower = chart.scales.y.getPixelForValue(lowers[index]);
+                            
+                            // Вертикальная линия
+                            ctx.beginPath();
+                            ctx.moveTo(x, yUpper);
+                            ctx.lineTo(x, yLower);
+                            ctx.stroke();
+                            
+                            // Горизонтальные черточки
+                            ctx.beginPath();
+                            ctx.moveTo(x - 6, yUpper);
+                            ctx.lineTo(x + 6, yUpper);
+                            ctx.moveTo(x - 6, yLower);
+                            ctx.lineTo(x + 6, yLower);
+                            ctx.stroke();
+                            
+                            // Подпись диапазона
+                            ctx.fillStyle = '#333';
+                            ctx.font = '10px sans-serif';
+                            ctx.textAlign = 'center';
+                            const range = (uppers[index] - lowers[index]).toFixed(2);
+                            ctx.fillText('±' + (range/2).toFixed(2), x, yLower + 15);
+                        });
+                        
+                        ctx.restore();
+                    }
+                }]
+            });
+        } catch(e){ console.error('createCISummaryChart', e); }
     }
 
     // Accuracy chart
@@ -462,7 +691,7 @@
     }
 
     // Time series chart
-    function createTimeSeriesChart(canvasId, series, label) {
+    function createTimeSeriesChart(canvasId, series, label, averageValue) {
         try {
             const arr = ensureArray(series);
             const canvas = document.getElementById(canvasId);
@@ -473,17 +702,39 @@
             } else {
                 points = arr.map((v,i) => ({ x: i, y: v }));
             }
+            
+            // Создаем данные для средней линии
+            const minX = Math.min(...points.map(p => p.x));
+            const maxX = Math.max(...points.map(p => p.x));
+            const avgLinePoints = [
+                { x: minX, y: averageValue },
+                { x: maxX, y: averageValue }
+            ];
+            
             new Chart(canvas, {
                 type: 'scatter',
                 data: { 
-                    datasets: [{
-                        label: label || 'Series', 
-                        data: points, 
-                        borderColor: '#2c5282',
-                        backgroundColor: '#2c5282',
-                        pointRadius: 4,
-                        fill: false
-                    }]
+                    datasets: [
+                        {
+                            label: label || 'Временной ряд', 
+                            data: points, 
+                            borderColor: '#2c5282',
+                            backgroundColor: '#2c5282',
+                            pointRadius: 4,
+                            fill: false
+                        },
+                        {
+                            label: 'Среднее значение',
+                            data: avgLinePoints,
+                            type: 'line',
+                            borderColor: '#D0021B',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        }
+                    ]
                 },
                 options: { 
                     responsive: true, 
@@ -508,88 +759,218 @@
                             position: 'top' 
                         } 
                     } 
-                }
+                },
+                plugins: [{
+                    id: 'averageLabel',
+                    afterDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const yScale = chart.scales.y;
+                        const avgLineY = yScale.getPixelForValue(averageValue);
+                        
+                        ctx.save();
+                        ctx.fillStyle = '#D0021B';
+                        ctx.font = 'bold 12px sans-serif';
+                        ctx.textAlign = 'left';
+                        ctx.fillText('Среднее: ' + averageValue.toFixed(2), 
+                                    chart.chartArea.left + 10, avgLineY - 10);
+                        ctx.restore();
+                    }
+                }]
             });
         } catch(e){ console.error('createTimeSeriesChart', e); }
     }
 
-    // ACF chart
-    function createACFChart(canvasId, acfArray) {
+    // Comparison chart: 15 runs vs 1 long run
+    function createContinuousComparisonChart(canvasId, comparisonData, label, color) {
         try {
-            const arr = ensureArray(acfArray);
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
-            const labels = arr.map(item => 'Lag ' + item.lag);
-            const values = arr.map(item => item.value);
+            
+            const shortRuns = comparisonData.shortRuns || [];
+            const labels = shortRuns.map((_, i) => 'Прогон ' + (i + 1));
+            
             new Chart(canvas, {
-                type: 'bar',
-                data: { 
-                    labels: labels, 
-                    datasets: [{
-                        label: 'ACF', 
-                        data: values, 
-                        backgroundColor: values.map(v => Math.abs(v) < 0.1 ? '#7ED321' : '#D0021B') 
-                    }]
+                type: 'scatter',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '15 коротких прогонов',
+                            data: shortRuns.map((value, i) => ({ x: i + 1, y: value })),
+                            backgroundColor: color+'99',
+                            borderColor: color,
+                            borderWidth: 1,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        },
+                        {
+                            label: 'Среднее 15 прогонов',
+                            data: [
+                                { x: 0.5, y: comparisonData.shortMean },
+                                { x: shortRuns.length + 0.5, y: comparisonData.shortMean }
+                            ],
+                            type: 'line',
+                            borderColor: color,
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        },
+                        {
+                            label: 'Один длинный прогон',
+                            data: [
+                                { x: 0.5, y: comparisonData.longRun },
+                                { x: shortRuns.length + 0.5, y: comparisonData.longRun }
+                            ],
+                            type: 'line',
+                            borderColor: '#D0021B',
+                            borderWidth: 3,
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        }
+                    ]
                 },
-                options: { 
-                    responsive: true, 
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { 
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.datasetIndex === 0) {
+                                        return 'Прогон ' + context.parsed.x + ': ' + context.parsed.y.toFixed(2) + 
+                                               (label.includes('%') ? '%' : ' мин');
+                                    } else if (context.datasetIndex === 1) {
+                                        return 'Среднее 15 прогонов: ' + comparisonData.shortMean.toFixed(2) + 
+                                               (label.includes('%') ? '%' : ' мин') + ' ± ' + comparisonData.shortStd.toFixed(2);
+                                    } else {
+                                        return 'Длинный прогон: ' + comparisonData.longRun.toFixed(2) + 
+                                               (label.includes('%') ? '%' : ' мин');
+                                    }
+                                }
+                            }
+                        }
+                    },
                     scales: { 
-                        y: { 
-                            min: -1, 
-                            max: 1, 
+                        x: {
+                            type: 'linear',
+                            min: 0,
+                            max: shortRuns.length + 1,
                             title: {
                                 display: true,
-                                text: 'ACF'
-                            } 
+                                text: 'Прогоны'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    if (value === 0) return '';
+                                    if (value === shortRuns.length + 1) return '';
+                                    if (value >= 1 && value <= shortRuns.length) {
+                                        return Math.round(value);
+                                    }
+                                    return '';
+                                }
+                            }
+                        },
+                        y: { 
+                            title: {
+                                display: true,
+                                text: label
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(1) + (label.includes('%') ? '%' : '');
+                                }
+                            }
                         } 
-                    }, 
-                    plugins: { 
-                        legend: { 
-                            display: false 
-                        }
-                    } 
-                }
+                    }
+                },
+                plugins: [{
+                    id: 'comparisonAnnotations',
+                    afterDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const xScale = chart.scales.x;
+                        const yScale = chart.scales.y;
+                        
+                        // Линия +- стандартного отклонения для коротких прогонов
+                        const yUpperStd = yScale.getPixelForValue(comparisonData.shortMean + comparisonData.shortStd);
+                        const yLowerStd = yScale.getPixelForValue(comparisonData.shortMean - comparisonData.shortStd);
+                        const xLeft = xScale.getPixelForValue(0.5);
+                        const xRight = xScale.getPixelForValue(shortRuns.length + 0.5);
+                        
+                        ctx.save();
+                        
+                        // Зона стандартного отклонения
+                        ctx.fillStyle = color + '22';
+                        ctx.fillRect(xLeft, yUpperStd, xRight - xLeft, yLowerStd - yUpperStd);
+                        
+                        // Подпись разницы в процентах
+                        ctx.fillStyle = comparisonData.diffPercent <= 5 ? '#4CAF50' : '#f44336';
+                        ctx.font = 'bold 12px sans-serif';
+                        ctx.textAlign = 'right';
+                        const diffText = 'Разница: ' + comparisonData.diffPercent.toFixed(1) + '%';
+                        ctx.fillText(diffText, xRight - 10, yScale.getPixelForValue(comparisonData.longRun) - 10);
+                        
+                        // Добавляем иконку ✓ или ✗
+                        const icon = comparisonData.diffPercent <= 5 ? '✓' : '✗';
+                        ctx.fillText(icon, xRight - 10, yScale.getPixelForValue(comparisonData.longRun) - 25);
+                        
+                        ctx.restore();
+                    }
+                }]
             });
-        } catch(e){ console.error('createACFChart', e); }
+        } catch(e){ console.error('createContinuousComparisonChart', e); }
     }
 
-    // Sensitivity chart
+    // Sensitivity chart (основной график)
     function createSensitivityChart(canvasId, sensArray, mode) {
         try {
             const arr = ensureArray(sensArray);
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
-            // group by parameter name
+            
+            // Группируем по параметрам
             const groups = {};
-            arr.forEach(it => {
-                const p = it.parameter || 'param';
-                const v = it.value || it.val || 0;
-                if (!groups[p]) groups[p] = [];
-                groups[p].push({ 
-                    value: v, 
-                    meanSystem: it.meanSystemTime || 0, 
-                    meanUtil: it.meanUtilization || 0 
-                });
+            arr.forEach(item => {
+                const param = item.parameter || 'param';
+                const value = item.value || item.val || 0;
+                if (!groups[param]) groups[param] = [];
+                
+                if (mode === 'system') {
+                    groups[param].push({ x: value, y: item.meanSystemTime || 0 });
+                } else {
+                    groups[param].push({ x: value, y: (item.meanUtilization || 0) * 100 }); // В процентах
+                }
             });
+            
             const datasets = [];
-            const palette = ['#4A90E2','#50E3C2','#F5A623','#D0021B','#7ED321','#3182CE','#8B5CF6'];
-            let idx=0;
+            const palette = ['#4A90E2', '#50E3C2', '#F5A623', '#D0021B', '#7ED321', '#3182CE', '#8B5CF6'];
+            let idx = 0;
+            
             for (const key in groups) {
-                const sorted = groups[key].sort((a,b) => a.value - b.value);
-                const data = sorted.map(x => ({
-                    x: x.value,
-                    y: mode === 'util' ? x.meanUtil * 100 : x.meanSystem
-                }));
+                const points = groups[key].sort((a, b) => a.x - b.x);
+                const data = points.map(p => ({ x: p.x, y: p.y }));
+                
                 datasets.push({ 
                     label: key, 
                     data: data, 
                     borderColor: palette[idx % palette.length], 
-                    backgroundColor: palette[idx % palette.length]+'44',
+                    backgroundColor: palette[idx % palette.length] + '44',
                     fill: false,
-                    tension: 0.2 
+                    tension: 0.2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
                 });
                 idx++;
             }
+            
             new Chart(canvas, { 
                 type: 'line', 
                 data: { datasets: datasets }, 
@@ -611,7 +992,7 @@
                         y: { 
                             title: {
                                 display: true,
-                                text: mode==='util' ? 'Загрузка (%)' : 'Время (мин)'
+                                text: mode === 'util' ? 'Загрузка (%)' : 'Время (мин)'
                             } 
                         } 
                     } 
@@ -620,20 +1001,303 @@
         } catch(e){ console.error('createSensitivityChart', e); }
     }
 
+    // Sensitivity range comparison chart (гистограмма диапазонов)
+    function createSensitivityRangeChart(canvasId, sensArray, mode) {
+        try {
+            const arr = ensureArray(sensArray);
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            
+            // Группируем по параметрам
+            const paramData = {};
+            arr.forEach(item => {
+                const param = item.parameter || 'param';
+                if (!paramData[param]) {
+                    paramData[param] = {
+                        values: [],
+                        systemTimes: [],
+                        utilizations: []
+                    };
+                }
+                paramData[param].values.push(item.value || 0);
+                paramData[param].systemTimes.push(item.meanSystemTime || 0);
+                paramData[param].utilizations.push(item.meanUtilization || 0);
+            });
+            
+            // Рассчитываем диапазоны для каждого параметра
+            const params = Object.keys(paramData);
+            const ranges = [];
+            const minValues = [];
+            const maxValues = [];
+            
+            params.forEach(param => {
+                const data = paramData[param];
+                if (mode === 'system') {
+                    const times = data.systemTimes;
+                    if (times.length > 0) {
+                        const min = Math.min(...times);
+                        const max = Math.max(...times);
+                        ranges.push(max - min);
+                        minValues.push(min);
+                        maxValues.push(max);
+                    } else {
+                        ranges.push(0);
+                        minValues.push(0);
+                        maxValues.push(0);
+                    }
+                } else {
+                    const utils = data.utilizations;
+                    if (utils.length > 0) {
+                        const min = Math.min(...utils);
+                        const max = Math.max(...utils);
+                        ranges.push((max - min) * 100); // В процентах
+                        minValues.push(min * 100);
+                        maxValues.push(max * 100);
+                    } else {
+                        ranges.push(0);
+                        minValues.push(0);
+                        maxValues.push(0);
+                    }
+                }
+            });
+            
+            // Сортируем по убыванию диапазона
+            const sortedIndices = ranges.map((_, i) => i)
+                .sort((a, b) => ranges[b] - ranges[a]);
+            
+            const sortedParams = sortedIndices.map(i => params[i]);
+            const sortedRanges = sortedIndices.map(i => ranges[i]);
+            const sortedMin = sortedIndices.map(i => minValues[i]);
+            const sortedMax = sortedIndices.map(i => maxValues[i]);
+            
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: sortedParams,
+                    datasets: [{
+                        label: mode === 'system' ? 'Диапазон изменения времени (мин)' : 'Диапазон изменения загрузки (%)',
+                        data: sortedRanges,
+                        backgroundColor: sortedRanges.map((range, i) => {
+                            // Градиентная окраска: чем больше диапазон, тем темнее
+                            const intensity = Math.min(range / (Math.max(...sortedRanges) || 1), 1);
+                            return mode === 'system' 
+                                ? `rgba(74, 144, 226, ${0.3 + intensity * 0.7})`
+                                : `rgba(80, 227, 194, ${0.3 + intensity * 0.7})`;
+                        }),
+                        borderColor: mode === 'system' ? '#4A90E2' : '#50E3C2',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    const unit = mode === 'system' ? ' мин' : '%';
+                                    return [
+                                        `Диапазон: ${sortedRanges[index].toFixed(2)}${unit}`,
+                                        `Минимум: ${sortedMin[index].toFixed(2)}${unit}`,
+                                        `Максимум: ${sortedMax[index].toFixed(2)}${unit}`,
+                                        `Отношение: ${(sortedMax[index] / (sortedMin[index] || 1)).toFixed(2)}:1`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: mode === 'system' ? 'Диапазон (мин)' : 'Диапазон (%)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Параметры'
+                            }
+                        }
+                    }
+                }
+            });
+        } catch(e){ console.error('createSensitivityRangeChart', e); }
+    }
+
+    // Normalized sensitivity chart (нормализованная чувствительность)
+    function createNormalizedSensitivityChart(canvasId, sensArray, mode) {
+        try {
+            const arr = ensureArray(sensArray);
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            
+            // Группируем по параметрам
+            const paramData = {};
+            arr.forEach(item => {
+                const param = item.parameter || 'param';
+                if (!paramData[param]) {
+                    paramData[param] = {
+                        values: [],
+                        systemTimes: [],
+                        utilizations: []
+                    };
+                }
+                paramData[param].values.push(item.value || 0);
+                paramData[param].systemTimes.push(item.meanSystemTime || 0);
+                paramData[param].utilizations.push(item.meanUtilization || 0);
+            });
+            
+            // Рассчитываем нормализованную чувствительность
+            const params = Object.keys(paramData);
+            const sensitivities = [];
+            const descriptions = [];
+            
+            params.forEach(param => {
+                const data = paramData[param];
+                if (data.values.length >= 2 && data.systemTimes.length >= 2) {
+                    // Сортируем по значению параметра
+                    const sorted = data.values
+                        .map((val, i) => ({
+                            value: val,
+                            systemTime: data.systemTimes[i],
+                            utilization: data.utilizations[i]
+                        }))
+                        .sort((a, b) => a.value - b.value);
+                    
+                    if (sorted.length > 1) {
+                        const first = sorted[0];
+                        const last = sorted[sorted.length - 1];
+                        const deltaParam = last.value - first.value;
+                        
+                        if (deltaParam > 0) {
+                            if (mode === 'system') {
+                                const deltaResponse = last.systemTime - first.systemTime;
+                                const sensitivity = deltaResponse / deltaParam;
+                                sensitivities.push(sensitivity);
+                                descriptions.push(`${sensitivity.toFixed(3)} мин/ед.параметра`);
+                            } else {
+                                const deltaResponse = (last.utilization - first.utilization) * 100; // В процентах
+                                const sensitivity = deltaResponse / deltaParam;
+                                sensitivities.push(sensitivity);
+                                descriptions.push(`${sensitivity.toFixed(3)}%/ед.параметра`);
+                            }
+                        } else {
+                            sensitivities.push(0);
+                            descriptions.push('Нет изменения');
+                        }
+                    } else {
+                        sensitivities.push(0);
+                        descriptions.push('Недостаточно данных');
+                    }
+                } else {
+                    sensitivities.push(0);
+                    descriptions.push('Недостаточно точек');
+                }
+            });
+            
+            // Сортируем по абсолютной чувствительности
+            const sortedIndices = sensitivities.map((_, i) => i)
+                .sort((a, b) => Math.abs(sensitivities[b]) - Math.abs(sensitivities[a]));
+            
+            const sortedParams = sortedIndices.map(i => params[i]);
+            const sortedSensitivities = sortedIndices.map(i => sensitivities[i]);
+            const sortedDescriptions = sortedIndices.map(i => descriptions[i]);
+            
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: sortedParams,
+                    datasets: [{
+                        label: mode === 'system' ? 'Чувствительность (мин/ед.парам.)' : 'Чувствительность (%/ед.парам.)',
+                        data: sortedSensitivities,
+                        backgroundColor: sortedSensitivities.map(sens => {
+                            const absSens = Math.abs(sens);
+                            const maxAbs = Math.max(...sortedSensitivities.map(Math.abs)) || 1;
+                            const intensity = absSens / maxAbs;
+                            
+                            if (sens > 0) {
+                                // Положительная чувствительность (зеленый)
+                                return mode === 'system' 
+                                    ? `rgba(46, 204, 113, ${0.3 + intensity * 0.7})`
+                                    : `rgba(39, 174, 96, ${0.3 + intensity * 0.7})`;
+                            } else if (sens < 0) {
+                                // Отрицательная чувствительность (красный)
+                                return mode === 'system' 
+                                    ? `rgba(231, 76, 60, ${0.3 + intensity * 0.7})`
+                                    : `rgba(192, 57, 43, ${0.3 + intensity * 0.7})`;
+                            } else {
+                                // Нулевая чувствительность (серый)
+                                return '#95a5a6';
+                            }
+                        }),
+                        borderColor: sortedSensitivities.map(sens => 
+                            sens > 0 ? '#2ecc71' : sens < 0 ? '#e74c3c' : '#7f8c8d'
+                        ),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    const unit = mode === 'system' ? ' мин/ед.' : '%/ед.';
+                                    return [
+                                        `Чувствительность: ${sortedSensitivities[index].toFixed(3)}${unit}`,
+                                        `Описание: ${sortedDescriptions[index]}`,
+                                        sortedSensitivities[index] > 0 ? '↑ Увеличение параметра повышает отклик' : 
+                                        sortedSensitivities[index] < 0 ? '↓ Увеличение параметра снижает отклик' : 
+                                        '→ Параметр не влияет на отклик'
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: mode === 'system' ? 'Чувствительность (мин/ед.)' : 'Чувствительность (%/ед.)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Параметры'
+                            }
+                        }
+                    }
+                }
+            });
+        } catch(e){ console.error('createNormalizedSensitivityChart', e); }
+    }
+
 
     // Создаём графики после загрузки DOM
     document.addEventListener('DOMContentLoaded', function() {
         try {
             console.info('Запуск создания графиков...');
-            createNormalityChart('normalitySysChart', [11.118646577634054,10.544431101725083,14.387613531651782,12.156001893198477,11.542038416541184,11.82019595534263,11.377761628150635,11.391461647707677,10.985383487697645,10.812362983041186,12.012279368675744,14.000169830907634,13.087441718327899,10.456626911931489,11.540440040596984,11.576179417008905,12.122502631060723,10.051254956527291,10.913080509477629,11.1851998711009,11.617243645500682,12.353155761375803,11.393502621931695,10.523301146934672,10.56960322533519,10.964511178000299,12.286563711597484,10.378615465537683,11.53773277077786,11.006612912573386], 'Время в системе (мин)', '#4A90E2', 1.2000000000000002, 3);
-createNormalityChart('normalityUtilChart', [21.009485320970356,24.901484425899582,25.703979882873597,22.211316935976694,24.305429599884867,27.449806848411125,24.797002697560032,24.389209040767383,26.06664221608856,19.419953884874012,24.095148793055568,24.68858913190239,25.59167030987638,23.78119349740149,24.5498159182257,27.668418999909818,24.627264700656408,23.225436365424166,24.75579905603351,20.906782903310408,24.44699009201276,24.901808742127784,27.226172480604703,25.782681213700105,20.04050350453025,23.369546820581682,24.092890530090852,25.28049592477292,24.359477054519534,24.304105091981658], 'Загрузка касс (%)', '#50E3C2', 13.200000000000001, 3);
-createCIChart('ciSysChart', {"mean":11.677648657623974,"lower":11.192796364679252,"upper":12.162500950568697,"margin":0.48485229294472326}, 'Время в системе (мин)', '#4A90E2');
-createCIChart('ciUtilChart', {"mean":23.68691057474561,"lower":22.61949519394123,"upper":24.754325955549994,"margin":1.0674153808043823}, 'Загрузка касс (%)', '#50E3C2');
+            createNormalityChart('normalitySysChart', [11.118646577634054,10.544431101725083,14.387613531651782,12.156001893198477,11.542038416541184,11.82019595534263,11.377761628150635,11.391461647707677,10.985383487697645,10.812362983041186,12.012279368675744,14.000169830907634,13.087441718327899,10.456626911931489,11.540440040596984,11.576179417008905,12.122502631060723,10.051254956527291,10.913080509477629,11.1851998711009,11.617243645500682,12.353155761375803,11.393502621931695,10.523301146934672,10.56960322533519,10.964511178000299,12.286563711597484,10.378615465537683,11.53773277077786,11.006612912573386,12.530411904060918,10.31948619484953,10.178664927264819,11.314184196400538,10.763085812081442,11.518000216832384,11.69955382697587,11.244831173194703,10.51161655898556,11.769596986362203,11.036055555398894,11.986696578014211,11.172294906303165,10.791478796273765,11.607493228076164,11.951173143896213,12.493989676444318,11.467976072935414,13.004639930805075,11.556272364184263,11.616070880272158,11.16968641078987,10.063962771423482,10.888648410613916,11.758607332668175,10.885129424968062,13.60423331065175,10.899355322099076,11.455774058947632,10.741128018022879,10.852953318937024,11.413253536562326,11.439442866383384,10.761613934824751,11.656447794700814,12.856894741225071,11.475818575781163,10.969848663296327,11.927039433907058,11.612473769552532,10.679406330832345,12.0134032481711,11.321275519814819,12.250432617327204,10.807174606836059,10.960450684707807,11.824204511445846,11.737617004362699,10.976215848455823,12.799501357604845,11.413719175253538,11.073074657821165,11.171692719276445,10.233916817540845,10.753263415097376,11.278008546495332,11.442043469641828,11.081080188625815,12.534969208122789,11.037892951241325,11.200276823253652,10.678611543118993,10.777350602061237,10.232401446077231,11.180143766924015,11.161269323923433,10.359551269880725,12.184889576490983,11.000397621759776,11.147358292039852,12.368699031622715,10.974614955152402,11.504550754720807,10.935095482374832,13.063318508606935,12.441830637770064,10.290217513991685,11.08106314243751,10.387233038787633,12.041569782571955,12.1513605623371,11.18697387302443,10.95728665572286,10.901839625138454,11.507144689214917,11.309386662978387,10.026404313994142,10.876249006194485,12.019010656839717,11.191250905939523,10.898413060430972,11.297862395041603,11.963538300901549,11.858909841073906,10.28908796121032,12.055032562452357,10.813745611788956,11.81138046863482,11.69529583099411,10.83153613041022,11.68570306511442,11.922683271996839,10.650596414296583,12.519726221146051,11.972804302389081,10.48523215349171,11.674524644361265,10.534176839432218,11.160725124497052,11.470415487836727,12.255551647505005,10.40493593196632,12.038377808305718,11.577311190276712,11.670084930439346,12.155945290729784,11.005033043399058,11.682959204573478,11.847293611168103,11.152534656810156,11.070246326355598,12.237309531760449,13.414304094326283,9.93136672416285,12.667406647218918,11.803987885403773,11.420157847722406,10.732708289426787,11.171001076954122,12.34383704645449,10.701149177381444,11.607616346353126,11.956430762088072,10.682895387339057,12.007437380119418,12.426826673242186,10.531735186588573,12.026676851457276,12.222018820922107,9.692211028628678,10.94859206846492,11.082826014109635,12.038234478357145,11.051510817442418,11.379838722690993,12.186241329598188,11.553657463863505,11.658757656982411,11.98941353750562,10.207487746034062,10.265589665684633,10.754384554922114,12.20684597391503,12.21085070114079,12.574145304857431,10.855004324027616,12.591119270532053,11.680885870434432,10.201405422607055,11.109931583796868,12.023277203936887,11.9774683620695,11.354026685636901,11.690391510470187,10.766007311405662,10.897788701614763,12.168976072707693,11.036178590448811,11.295740000194359,11.706623006373349,11.852711796346929,11.814091303034754,12.36477043377744,11.634578089118463,10.33586968815736,11.856865279983642,11.356603728615505,10.73397306292993,11.44127209775136,12.225445426968989,11.550460367140628,11.149143970330138,10.925145936241377,11.405127761044747,11.359469509716575,11.293727018668655,11.369300301144024,10.934994685174354,10.84939680547058,11.83694923661584,12.05814010800004,11.094131367876427,10.907076115816034,12.229212271041064,10.795028005468032,12.784222170092384,11.396261398080908,12.139005852109882,11.704653165957385,11.113304778295838,10.789945020488132,11.494823837013053,11.52326339900329,11.018514571704745,11.687975412132058,11.621146812139989,12.959506814024135,12.449466957594348,11.07245831163779,11.589169026231502,11.936599014710156,11.152943791727152,12.686155352716815,14.688433464701198,11.316304139376204,10.620081859717345,11.528957587682449,12.127711290113844,12.010316155608837,11.534536000552833,10.587659478977255,11.688578596803147,11.153650688787303,11.839333418170233,11.61178123419167,10.62067292005843,11.829108335070094,11.086831696894995,13.057516005442002,12.088844016385453,11.009010493916755,11.974318398823833,11.33114113172865,11.253871930257622,11.947484471521243,11.139995213447921,11.87843775202883,11.017600485897947,10.499841068367546,12.951434973112805,12.462468423371263,11.412150282609673,11.053168869377307,12.874261494701452,12.295652228964402,11.093087643916702,11.665126075576175,10.814549812530462,11.919470248355212,12.409106447982682,11.089335693460479,12.134144840162325,12.410962979127033,11.21692434773246,10.743692718444878,11.774389414171786,9.650328657809627,10.078211664945172,12.051873284497775,11.15336634873439,12.051984881195374,11.142743746347263,11.539835816374968,12.019090363856781,10.897965106083841,11.823002060011271,11.13043556331263,11.891409443252442,10.688341168028872,11.316897801872228,11.94620206935259,12.135548307525966,10.928550129725695,12.021430053801279,11.500432826183104,9.98567095304824,11.472645403029206,10.605229447883445,11.071401180201079,10.216564290726637,11.560004642216573,11.463375593875952,11.804655639977693,10.74520081724416,11.308287382596474,11.443192448424007,11.744481734278994,11.866408249139308,12.660529189479943,11.462105400721422,11.052883920772189,10.76580215514702,11.344811855274518,11.741689016434156,10.212135117788884,10.779833974123127,11.417670890145729,10.626507878741483,11.168774417022819,10.988623334777722,16.149709613598624,10.67917670518232,11.15336467919021,12.4322550694752,11.037884145598404,10.987573352330198,10.363589690000873,11.63945807077771,11.423671464702844,11.367084834080439,12.505872992422255,12.203047857734052,10.522713252666135,11.81634446681748,12.089285227832312,11.439707819973007,11.652766062064858,11.56217709379468,10.959743128167272,10.444288167464636,10.785407285315864,11.69158458268072,12.34668579889492,11.74264995966111,11.189730687465852,11.637636011330951,10.94992956691552,11.560558247102586,11.596133137356265,11.145565679392128,11.700041135116814,12.609362688382218,11.40065147298469,12.10581677866402,12.270400172736473,10.972885293903879,11.237767934379574,11.425563292462902,11.108472591912744,13.516352558891167,12.522268370138887,10.88778402479033,10.792505490812008,12.536536751435024,10.98412192359732,12.884338599863671,11.050479217181996,12.379071325308415,11.591568922182406,11.54071781962837,11.960712712528306,11.011978845848851,11.788854223171096,12.056071553029222,12.73012114828577,10.870433951237796,13.183604589283929,11.728840101323279,11.31411173212554,11.121452598135237,12.284673597742628,10.807291344066028,12.22077945221477,10.656219239168086,10.435299037133253,11.956685920079597,11.915576142906287,12.195697895483695,10.943584496734715,11.562909749736223,11.175080959976155,11.17176004848883,12.389963318591674,12.664883424981321,12.49386282209609,12.274880600007235,11.470387215145507,10.823793495781219,12.720364964544565,10.466961130358989,10.843561357062509,11.303427285084792,12.006863934832676,10.876498237662236,12.844865174836047,12.198084791548991,11.699201557347516,10.27369518560099,10.712517982269192,11.693890497153614,10.831733139491197,11.005147339932352,11.338038037144843,11.74685073490362,11.342799306865091,12.602125168212511,11.214325603987659,10.668688552292885,11.693574723866648,11.574748205004441,11.679116504885899,10.502470736225973,13.5754036030898,11.584296713157565,11.034976448164606,12.6567895411177,11.242755061296988,10.408472139074545,11.496315941733753,10.278911607020763,10.665516158966138,10.770565984434016,11.217798005642429,11.985330926499152,10.446446851886714,12.108389926375454,12.070588961889484,11.832212252460758,10.555709486045325,9.989169114481609,11.401339814413511,10.699839274842784,10.757476748255852,10.14851581715955,12.007250829758059,11.207570544671428,11.200515841606961,11.671292077714655,10.39713809386364,11.2215114078733,10.80904464520765,12.073235388259821,12.620153941201673,11.527406637693346,10.645643501615549,11.739984034707065,11.179241689676772,11.077649670206636,11.302560320988135,10.954572803566748,11.987800773880137,11.372464927952983,11.530991973732588,12.783792377886092,11.311068577547527,12.369029506238455,11.16364728235593,11.1862725940267,10.91292715807295,11.205321798116305,10.328768724437149,12.907571663689623,12.047604392583267,10.981076927934087,11.437258715505466,11.181630076873537,12.369342135372326,12.177432127825238,10.887156449849964,12.365072526032035,10.880355526284394,11.188941677388481,12.237359653607378,10.60712191021253,9.898166194974683,11.287351337904044,11.154113811471039,11.789266099367213,10.944502344113486,10.982364756602257,11.146948040143823,11.50666664578588,12.356258751627005,11.523798059195103,11.904700357384067,11.616932230563316,11.17512034247331,11.901685244458214,11.582602283493665,11.683743386041753,11.241407883772938,11.020805150337349,11.246439082093037,10.34372477234951,12.087081367974967,11.583029830221596,12.97416737167067,10.92965461272634,11.918330847377591,11.6365121004125,12.726949243952548,11.05691343410835,11.844067272490143,11.756184857431144,10.454843653659902,10.855321366026411,11.873931366670925,11.564844788809514,10.730027579878394,11.292981895719516,10.193193393729478,11.292450128584859,12.23634714981832,11.113222717926968,13.104569763736666,10.861233047906284,10.53014106946364,11.379331542117368,10.715168616544888,10.63672660451137,11.182730759659073,12.375875941827955,12.209032864956436,10.410872353576815,10.528207593864721,11.962335986985881,10.499880807816409,12.410764990141388,10.966612693911443,11.972520689370604,12.589284883293502,11.023964480714845,11.03405653058514,11.391609316303445,10.858609801041043,11.343458662798339,11.758563741687142,11.445956746304752,11.963465028256723,11.410641380018543,11.239998376398901,11.354278995946828,11.520701838184076,12.687169607864426,11.197500846493513,12.23954003173497,11.627792058572219,10.698920189743006,11.453530674156495,10.839973182481664,11.495617472903207,12.479870075997507,11.479335530737153,11.850060116415658,11.106189064866733,11.679511541396028,12.109872092367134,12.459418986713946,11.171408584232413,11.348615280607717,10.805472419484127,12.130323332186858,10.39606484283745,11.299478022491385,10.957686257373258,10.636639912032317,10.886411396306977,10.850792540822873,11.544142167158679,11.571373491302646,11.35812552929067,10.498646809054657,10.987463873223945,11.807779203629691,11.97043499023486,10.59085369614342,12.050666508084525,11.835503302355002,11.86975120449002,9.932437718975017,11.509991282034878,12.048047466528276,10.76320203110239,10.955738877543444,11.168104307658222,11.534671830499857,11.12250055287363,11.261781356784233,11.13329970051026,10.663378855985469,10.01962466418939,10.954500061442847,9.726095141876415,10.767293761799905,11.424297491720745,12.225254335246595,11.991788758778647,10.976767688854826,11.796049359862803,10.475327126430988,10.649578788958106,10.165871891247173,11.965217924668792,10.760349407206329,11.041165769322452,11.367798241754686,10.678834975916786,10.531338028504909,11.996208741611953,10.984400147599178,11.554222130472766,10.972831608157518,11.405989327912666,12.0009527556911,11.483694978734011,12.560799287830537,11.566672974380056,12.231088469910366,11.662021626438086,10.96255022925568,11.671633005289488,11.425584618122429,11.176244816545674,10.833945245210206,11.191478147665347,11.758937087340849,11.342462824656149,10.763338211240026,11.090613754533738,11.614775751432973,12.333533953682222,11.984350263497248,11.440909884722371,11.844294684142815,12.150429392230265,10.308773837575846,11.123814219662629,11.462074589676169,11.575432270886598,11.34325644642922,11.941996452074104,10.839880816860738,11.53985883521973,11.630171855301995,10.752282851707461,12.863619470742638,12.194527957405414,11.680947162928746,11.482132020090797,11.642055586538197,11.793909843390379,11.727449433367442,11.43128913264663,13.3631437302956,11.93903039732949,11.40662413068015,11.43405915627732,10.863284690462413,11.801464547650104,11.011706215958052,11.062557266381862,11.229134594559948,12.494048949564466,11.558302515320932,12.098913483417494,11.99714783531395,12.961177066053363,11.259922439920551,12.208360052192685,11.69504187774921,11.926024506213128,12.731103138691617,10.780128997996744,10.955246199772546,11.143695598174876,11.572678592213773,10.70686569652889,11.611781639174932,11.566840109711631,11.144881885797744,11.008673836897481,11.328627900301532,11.287240229187683,10.908471151029275,11.27428669685413,10.08813780391598,11.178553976890697,12.98187264419988,12.241012711015825,10.983320475739358,10.492346538493214,12.106733999412922,12.531148160690153,11.455764816624438,12.804011502503053,11.754388098698973,11.912973504023155,12.375844728962255,11.751194935531368,11.894321150440582,10.792324454912217,12.219495318110127,11.396249270987644,11.64276848103504,10.624825148525366,11.346283411497884,11.227828016594964,10.634833894072264,11.84348302948273,11.61273730578584,10.500975224639422,11.353298139446851,13.074140305096774,9.921595461257438,12.116299295563167,10.311921864874032,11.867306339087028,11.256039345079257,10.913944365262747,10.967976222620678,10.604249432739135,11.792023731017947,11.546064665464149,10.708227573133845,11.316232457161904,12.43403315884406,11.335874059047265,11.020270266872638,10.914911691215213,9.99418723008795,10.768919194777027,11.58336539846145,11.570544481946074,10.798442452957396,11.170502476174153,12.294324190872846,10.664735859485408,11.990431381242612,11.10984318178798,11.255682907826316,12.314631330920621,10.420268869908817,9.892219898611009,10.438872004550415,11.020489701398837,11.677181909502526,11.387052317177254,11.86057832933568,12.056811338739669,12.890265992953452,10.35378778422041,11.544500698264564,12.600543064137998,9.961156265891407,10.500471543277227,12.383000048147979,11.308521380219943,11.959131595308408,12.442383871955922,11.98230863181579,10.893821558773471,12.697313722871092,11.880549965638386,11.841148545998596,12.21494954480809,12.319641458160504,12.262284226686731,11.297161111693,12.884672758934263,11.505954461618392,11.384017539864011,12.405281826932029,11.19327212871806,11.470024975727897,10.941002991240907,11.825546325057323,11.775648750083976,9.792518462623335,10.981327286695635,10.972377369693135,10.329971528757156,11.231821519591803,11.551461011747252,10.244482119362646,11.481385073355792,11.299461711225456,11.16306578081648,11.166927609916733,11.742314145354335,11.245958969318634,11.060844668824828,12.230955407494612,12.836593819672089,11.141539013201504,11.85673451530014,12.2566860472359,11.494063770455208,11.150406473352412,10.804799914729536,11.660637326672344,12.157179212139951,10.325096271487928,11.513649488662402,11.09511751381607,11.587842245555526,10.850942143488604,11.683328966522492,12.269076642230221,11.570181899219946,11.882803460211731,11.274123596626744,10.445261559655947,11.144210807819828,12.908399581437079,11.076867405581316,10.400322852396117,12.046855325562273,11.760498831086199,9.877308183316384,12.584008881519082,10.539032820453178,13.15645901821099,12.234212879333453,10.257736658845591,13.535042665616599,11.393771992239468,12.489559077473944,10.347502215718473,12.324890618328993,11.63721691222585,11.874240145191818,12.967803827537965,11.57259443678147,10.745382710814324,11.491004525847577,11.133754867506868,10.964443716491488,10.831050669014596,11.450653104807003,11.07537187504205,12.177288757676308,9.938913862581241,10.041394878186853,12.257751774115153,11.260778296637042,11.495605587441181,10.295598235787363,11.188863588213565,11.958569903402752,12.24054267195975,10.57647370734587,11.652745987430333,11.38478118733511,10.931183352450894,12.05156880208816,10.691241529421943,10.112108918580867,12.113790970097524,12.065751749635547,14.05561545411884,10.506796080619145,11.331480338762855,11.541637846819068,10.271781077840748,11.47076963934425,12.32128631115986,11.637498307026778,10.62723999335451,11.066708128183206,11.90379215573053,11.3495356974881,12.197423260458123,10.64938746985305,12.14146736029511,13.43799117029076,10.83803445703082,11.03565313246809,11.572479257972953,12.560689179489609,11.803386931569916,11.800958676909104,11.978782857433519,11.461966648257617,11.088751374261873,11.665945581418525,10.281552644092406,11.36707977482993,12.190946015415575,11.77312971218149,10.336653612394278,11.382814406510617,11.49864974586633,11.375148191790752,11.084849236979998,10.649820800158182,11.523388774937143,10.602823740823771,9.841590742404765,10.43219400217346,11.357436413974163,11.77555480158492,11.792383661057206,11.835773394391818,11.133275602905444,12.68491594489437,11.421881899319368,11.648093344564078,9.540896500865168,11.17386152608321,11.486113650386025,11.070063171156878,11.657370417692738,11.623591502354449,11.017116849075572,11.393205486756907,11.224915163487966,10.14427884378635,10.586808826331355,10.788854741755772,11.225798973336268,10.955118521636203,11.450981945313353,11.353971071418202,10.563656423342378,12.295915471936897,11.41640341699989,12.041342079121206,11.786828768597926,10.114840437766638,11.41283768547299,11.922671085569517,10.829046123917685,10.632725614850035,11.694634966608021,12.02299787435127,12.474402176857335,11.429001406769112,11.724347534017827,13.2568987432436,10.729940906576521,11.001595934042552,11.002338251986185,11.793333633484927,11.263148868750285,10.41175493083777,10.756808090253195,13.043322319012283,11.837461531796974,12.151035225875324,10.750978150620055,12.690200907747663,12.501298106939672,12.22889875722388,12.656563014490203,11.630802402068008,11.224485484052433,12.205719168742863,11.621374821178465,11.387579507264931,11.365415181499309,10.801177145725559,10.162870677980923,11.97695798992458,11.930658584233035,11.977628296967856,11.494152936095748,11.706040738422999,9.85711120138234,12.269510865805701,12.210587351770064,11.534117855277971,13.623024654895888,13.564097628498947,11.959365612052276,10.575872389766104,10.298199387086209,11.333101143091083,10.99727704202368,12.035767901750319,12.408043920893228], 'Время в системе (мин)', '#4A90E2', 870.594, 8);
+createNormalityChart('normalityUtilChart', [21.009485320970356,24.901484425899582,25.703979882873597,22.211316935976694,24.305429599884867,27.449806848411125,24.797002697560032,24.389209040767383,26.06664221608856,19.419953884874012,24.095148793055568,24.68858913190239,25.59167030987638,23.78119349740149,24.5498159182257,27.668418999909818,24.627264700656408,23.225436365424166,24.75579905603351,20.906782903310408,24.44699009201276,24.901808742127784,27.226172480604703,25.782681213700105,20.04050350453025,23.369546820581682,24.092890530090852,25.28049592477292,24.359477054519534,24.304105091981658,27.722157841680904,23.82974701701535,25.732349151620802,25.124591359111744,21.35886773058861,22.99623420665564,23.638651088032013,27.467589859198693,22.441958835154942,24.71136561119475,21.326014355639764,26.18964062609806,26.964493023635534,25.576263789365882,25.55412218540153,22.337936975568518,24.69290198991328,22.186601363005625,22.968565486851617,24.15877686340824,24.63543015171715,23.60749735979247,24.37346147716348,21.59989164315908,24.392527644006805,23.103011784773813,25.418944231424128,25.468488321279338,22.848732842789605,21.04479331231316,24.890361304127378,23.32515595618175,25.514429837500185,23.153635666536314,21.867919726643205,26.77754870343913,26.34052238981378,22.50468743071761,26.31154273049391,22.791672351384946,25.00957802313943,23.307824339923712,23.038572368783015,24.738805324794434,23.476886934182538,28.220493136039202,26.13230531342852,25.901789008334774,24.511804209736543,25.182809726307916,28.744292844229758,24.20690608683245,24.221415982918433,22.445846831022482,21.715098129074367,24.157839639913455,22.149589545570116,20.69798726577056,22.749632942810237,21.689308316934984,24.35902940529708,21.362994106713693,20.751565715822657,27.153395648572854,22.89782260173133,24.36167580760639,24.79406719505512,22.204205026684008,26.167761072332624,25.218095536765432,28.201794215630194,22.644962574065264,23.482561672113928,24.93455665887313,26.527392867984563,23.829146758600167,22.821631163130103,23.230098981371906,24.82582703267131,24.43727377985474,21.641747570080565,25.11119339390582,22.38933915142055,21.63890583057138,23.29000094488264,23.53497836851047,22.119880804518825,19.77035253539581,26.542779854751497,23.18779028818257,21.18740638837158,27.202229143553264,25.076237688196713,25.20391475220859,22.693444533858383,22.328849828885435,24.910377260284896,23.97670701313845,23.684235997467418,25.32220317377073,22.879206986837904,26.807693693057054,22.605378960928135,27.400051289802676,24.09341499755086,20.982476236189132,27.029685948174276,25.43134334330976,25.2235245046407,23.757555694410147,22.901572020903664,23.73628146651845,27.771885344885266,23.747231613488164,25.793610226325033,24.22987310425576,23.417469968251506,25.696550989236698,27.32750439968217,25.20069807277524,24.97881564442889,25.911949021700732,29.385333095881688,20.940447283066092,24.314592232157374,24.99667152815842,27.51886862491087,23.529488617987656,23.410592474845764,24.6535700508,24.7761454382393,25.41990811254707,24.43265591880003,25.20751709206493,19.913890977262703,24.43197481025451,20.383059854157285,22.404799106893954,24.64161774824416,23.416703330658283,23.542406271493476,23.637556008709375,22.9704966072035,24.040800639971042,28.58353456503685,26.731014013339816,23.864545642560948,24.45096675449793,23.997578382519194,21.833523976975613,24.570537230061863,23.202027365921314,25.356806160178998,25.31574720462765,25.438777320245254,24.91076358000336,26.502652499859792,24.409889515441392,21.16696486294634,24.61183259498762,25.396522184028992,26.064539962859662,23.932922239759694,28.06051557892653,20.444855504207002,22.38383527976521,24.552148526715566,23.50483854912681,26.479520885349228,25.918358568413346,25.354267846375798,25.688395639823696,27.13566240211408,19.448409395588413,25.066865894791572,26.29517852220226,23.77670524287221,24.685012819564438,28.51989509890462,27.464474615829516,28.016782217055663,22.999248567648138,25.007602957147885,24.84465381658854,21.687011734145685,24.863722625270608,24.97719490390255,23.25445627971409,26.136514096761093,23.747195039786828,24.764639246275898,19.432713103623946,26.09541913734652,25.66499436490501,23.95814912155999,28.37541186617476,24.912813368562023,27.826849259165986,25.737799903663262,27.164016963553838,25.18275009523273,26.243258649889107,26.308984508720517,22.22614756708553,24.898283026046457,24.984493887214132,24.14620473516231,24.543019025606586,24.376389306067175,26.196757667207528,25.863499228255144,24.862464639439676,25.78985470258739,24.240076112323464,26.690400637629395,23.05241222909066,25.807975535266554,26.251560537287766,27.529634885649283,20.11318381889756,20.10841183142429,26.72205097723318,27.18131770155455,25.014769346925757,24.359558704854972,25.68893981346691,23.808197386327993,25.29528415190649,23.708571749749165,23.299725743781046,25.86299079737533,24.494914657521246,22.23656899629813,24.27759210044873,28.914498721051192,23.84441862494146,23.6828909424345,25.773220885401866,22.020936108517805,22.69188068159472,28.012806765624674,24.2314670559922,22.74151548300475,25.414848213588154,22.953168476233635,21.79450041331329,25.303215961718156,21.75725723072876,27.118595027062696,29.5663488476042,28.656159179919538,27.465053779476133,26.422442541668694,30.041773613102695,21.29226917702694,22.544103141519724,23.075554132875066,23.118277023572357,26.795988895224216,26.392631848739924,23.806346324444235,25.194682280914687,23.57784403026003,24.10229277263875,24.43831890929177,26.122109427988587,22.107943890200914,25.20928434667727,22.171124777838592,25.47964981345792,26.9280225409849,23.510156031288183,26.832708027168966,22.683884519179752,24.13026820551267,23.857274077562526,29.66787730371827,21.323514466790296,24.862331870937407,23.746044216355546,23.795887536565242,27.238948476458695,27.546465740211563,21.68901624969276,22.660683047130327,26.862687754933777,24.217563265588545,23.786301317151697,23.05616543010977,24.868872250416647,27.119300637512545,22.512436477253395,23.409087711698913,24.79145002653436,25.190028337051544,21.921622096931852,24.7078463331367,22.146174612406718,21.73606374198503,25.111004197497834,26.53316522918055,26.38685130168771,26.478763544959055,24.316390473368305,24.181906313962934,23.201604571109986,23.608055539483072,26.758864176260545,23.702111611964476,22.94578579257745,24.01487145231048,25.470663305387458,21.437289066496234,25.18226675301897,23.703330881348077,26.790764042777365,23.57561954117293,25.681700449865563,24.853604224296827,21.76049624605128,19.742658047205822,26.22887672775117,25.19317109269003,23.070361575959442,24.49550308316039,24.84648772407724,25.700926636081523,28.86587433513642,24.055374882624577,26.96278448144227,22.702067262021096,25.427429263155187,25.338395187881186,25.48254741499757,30.19353303939268,26.000442663993656,22.1950364016646,22.19415441955916,24.705945042407148,28.42841315330166,28.747028534852227,24.158092530806858,28.489782619093884,27.650262555177424,23.77116576148069,20.78490963961113,22.826644229068947,23.41371509631495,26.18800570649936,26.97955922277972,24.913673836464845,25.47099268308105,27.518622354380117,22.982640786233873,27.627390762192285,24.339952632797633,25.01773765366752,26.802443356728734,27.161983244545755,21.784276193082025,26.345171082489017,22.64428154665247,27.586079956828925,21.74034572088339,25.184400269556562,30.140807670050464,23.349492760145765,26.884746422635143,23.907560109088667,24.674697712494364,24.9769907030752,25.561159540056416,28.46840403424612,26.07949762800919,23.065223871062432,28.60358662850901,23.916453086761297,23.762491139530912,23.87320501063283,25.143256009085484,20.928390114995505,23.62099664829836,25.55617237121878,23.85398980927606,26.84356321988462,26.026483530521226,23.308642229267257,24.529325196230804,21.881863804770123,25.646737969519673,26.139976716985664,22.525014236942383,27.056390035174854,23.205258718873427,23.93033996093102,28.385404171066238,23.358629702815584,23.12312739810935,23.633544626218146,26.409454698560218,27.177603060375,24.79719714682882,25.165942001775022,22.570805425701323,25.307800563789186,28.62300884578051,23.216257589737058,27.166008242232266,22.741759281307715,24.757585264426833,22.488575461431655,23.752291752674477,21.493740431554023,27.722618014541737,24.58529888117814,31.220071501845336,28.25956016046181,25.722565178048107,20.633815648891037,22.661000969894708,22.26130229228927,27.773442282148597,30.108473470193996,24.828828754857522,24.74234553344655,22.862759441102494,25.223458252385335,24.391251163448334,23.22029326301875,24.974776338366997,20.175742470828457,26.860396764945794,25.360024343848934,24.49673464998916,23.583147172069015,28.607625249765185,23.812356933019974,22.8061808178668,21.763713398884693,24.171472109963148,25.313522104610943,23.652908526102763,27.86802598391336,25.442922089640092,26.475378196383993,27.53428070836327,22.519450899047996,25.104733292877068,25.280950769243532,26.666675347504963,22.804356932374365,24.119641427101552,25.497555412380084,23.50909235947629,24.942931704051066,23.212200340244305,21.432161896050538,26.88850312063633,25.348864865011507,28.50071080424818,24.218675549676757,27.40555351070339,25.079879358526014,25.1962851823232,21.688052496814905,22.027904822264013,23.776872290107132,23.984929925056594,24.463392627444026,24.611697241730155,21.516219367222483,24.936922686989135,23.67416737597941,25.040721026006256,23.13079326290322,24.57559115083485,22.587154217919895,19.46806850656451,26.948152473414993,25.262907482515047,23.24429887692994,26.47532364951926,25.30595133930606,21.104488549598965,26.26974259990139,25.513081669551607,27.796180788158072,21.45823530137804,26.071637009362064,24.924192681087497,27.329798436586184,28.485397144970666,23.1933629679028,23.846007506026908,25.028194845257794,25.254038116735455,23.93942311575951,23.489038212428333,29.978206388118295,23.70950046508387,22.575012389547172,27.119845295194978,25.886668087308855,26.376927329945214,23.64146528558648,22.194538946383148,21.26752686480991,28.684229686775247,22.168602486779484,23.531495098039265,21.641647906225018,25.259714076096284,25.11905264729012,20.994151258083114,23.842369064498833,24.360763278375742,23.336004534543502,24.305932153100585,27.11747115296256,26.96924500217815,25.231612777358016,21.487347567418997,24.982794033675592,24.220983569833987,24.169423440773546,28.281695908968903,22.916099517887254,23.08795212741697,24.208564389653557,28.400413662818202,25.549509910162083,28.03688032284063,25.223731312859442,27.627342049094374,23.814923326049463,24.20527982313899,25.32507087819938,21.974072966596157,24.125533346902596,23.11898332825233,26.596786828454295,24.61074890122901,24.136462325338865,25.698285558356027,26.87909792826584,22.264546620698923,27.595002279108133,29.919159755385515,23.67281233873932,30.851933636662736,25.383011925346587,24.41195551266985,25.696076678203454,24.032072718978245,22.60788217928451,23.134077664934594,23.83595904575126,23.49996657855807,23.996555297047156,25.251180956781017,25.92575661066256,22.52418549790706,23.31949855725141,23.88787028525858,25.251354616747168,21.92427795047953,23.144591118189073,22.968603250555958,27.5974073432089,23.74480893899215,20.995038073798643,26.994090432065587,25.289061162262445,21.0243846913622,22.22451983829395,26.871876371033444,25.60803484263971,22.58095416564306,22.02086311917328,24.65146768565825,26.493276418986323,24.779877508154538,22.854244706005936,22.760492125023376,27.00545403323098,25.98348712734111,30.802521679574873,27.173957516899776,25.6304013064243,26.349184028996,26.820179679956286,21.16326174193995,27.72228189780425,22.482871566425473,25.52854722780259,26.736431799829248,21.423662493435494,21.55712947307369,25.071952909439325,23.118099682117162,27.786684917070296,25.741916781028134,24.614536789942612,23.539487190126422,20.934384203625186,26.83815589143807,22.895488594717232,27.383481561617657,24.536892906380334,24.219042542237503,24.181528731100954,21.85108358961928,27.877153290416572,23.975757815863787,22.812449971213937,24.044394066490668,27.123180902092138,26.959887616982215,24.536574909231305,23.834972226630548,23.61426324274591,27.772068890316703,23.692202383625432,24.6491552741612,22.735272271415873,21.716194384279063,24.31128465168818,24.699333178175973,25.02852745352594,24.980943339285876,20.95628306689614,24.78761279369793,24.024696789606086,25.49564219364926,23.462129567528425,25.150939284399044,25.928776376265443,24.371331205618944,27.667165874435877,25.347773755131158,25.956115296148297,28.18013545751113,24.62392741789421,27.232614372237595,23.384024098108213,21.823280962800272,25.782914469528688,23.013216872502966,22.820430792959144,27.0081487754398,24.643442528469826,26.612416783749282,24.77929311750539,24.65369625967168,26.512423246046986,23.0696224312521,28.080594443916517,24.044520043730532,26.979705397408537,22.37050187651557,26.440325556583566,26.69791146988184,20.227524901846238,25.162571759242592,22.805102444483268,26.279146984902564,21.228837543190515,25.422693973686595,24.49580605223115,21.297101057331087,24.367909889868645,23.289434908616578,25.64294242228165,23.331830239252582,22.712266923395806,22.555055304892583,24.141475475448658,24.171083516516564,26.455770019827877,24.34225534838072,21.08820274691713,28.6061454930135,26.34781607399243,26.098190359525958,26.55787872455913,23.501281860821887,25.13441317918917,24.058684672324507,25.117683002973802,25.49520042252254,22.964941124822914,26.62844816359734,24.499984997382025,24.521253295572798,24.649947388796758,26.08134071637475,23.188735960110215,24.02033748752223,24.244369084976515,24.689737689536887,26.565035112465264,28.470716909579114,22.346160784495815,22.878389850595575,24.079537449354337,24.947209696319046,25.082220815905337,20.237590367870915,25.084297098201723,22.038640178612507,23.636326233337552,23.246160957232895,24.367516293359017,23.334442458252447,24.82033573231097,25.18090485347479,29.649030481243482,24.827384755778972,24.602154871971983,23.801327237517196,24.605539346428493,24.618722521770422,24.567815897232055,25.46727663979621,26.628558435624484,30.010139193929763,23.991151767268075,25.629013967585728,26.32317414947236,28.07198702017633,25.934577598290044,22.674253213202146,23.82061907073162,26.607165555720165,21.720508284183698,23.280421099203114,23.75125178781744,22.108821930528862,23.6193720201528,25.123704304830753,27.170376108645854,26.453900606627485,28.082050792888367,23.064687531879017,25.785731387253968,25.003108082369724,25.941673490395363,26.686497597343518,25.347676925523068,24.286887825028884,24.808558402668467,27.083078452173876,22.52709885105825,26.023089955658936,25.418143244625824,25.20909531729837,24.24991437810236,24.286024197545366,26.383530454539443,22.655772132137724,26.357061627574513,27.186031110928738,27.064290276144988,23.592801684265897,27.016373634811675,21.82076594968156,26.296986584467053,25.581005508467065,25.363194943023814,22.335020812791768,26.15457499546675,21.276789928094068,25.59023262192041,22.310746831351466,25.553076910601185,24.888425427233305,25.041573253884685,26.243134144690384,26.39603001674803,28.00870940174034,22.06874988519414,24.416172656314465,24.822558324788712,24.463213895692355,24.89761559290301,24.212673534592682,26.359935307525888,21.58385210621804,28.192754007121657,23.253323359794827,24.831768185013864,23.854119832355824,24.545124476975953,23.11364601686731,23.936251053498697,24.94223100461947,24.86760239771338,24.20426188052132,26.813468912122012,25.15536756445322,27.648194404607974,26.761502877650443,26.173353472892575,26.04345681762877,28.825012033620574,25.279420660506506,23.9346570334931,23.960647619049144,26.04762411521969,24.077039213009353,21.619068205805814,29.405425850025146,23.20259837026947,23.781910448904632,29.436225480981506,26.650618335341225,26.983279026571736,25.36701889327937,28.347421057684034,25.48288440019098,25.34194561924879,23.40212509095535,26.913892039814446,22.08732640304095,24.35419923461284,27.696439581178883,21.489037687606714,26.88390303877948,24.412162365927358,24.105744780658235,24.82513655871158,23.650326272513617,24.790807499916703,24.71380878903285,24.55279022335436,25.87055871606364,22.039472113760155,24.850339937943655,27.312935266799627,24.83325498846046,21.358486670934816,25.433295197260225,23.90453502801381,25.736569352254307,24.191913080287346,24.194072756069392,25.806955442557587,27.495333669672796,26.92652751111959,24.680551783935208,23.335125664124526,24.350822838186293,24.79067240334266,20.761624227719913,23.72263665025393,25.647456951333425,20.695289697036056,23.46788097747735,25.766655444000676,26.231311176953053,22.29328689935773,22.037281624196474,23.087293001338683,25.337812139606257,26.669781313182217,25.51472769831345,21.308629596236674,22.053597953946994,26.52686851275885,23.68995279856508,23.71396349543911,23.568632068581007,21.971680258067437,23.99627129795551,25.61643682550825,22.149660874227838,27.0947713906794,26.347220360725043,26.72828650983944,21.932287787637808,22.480499117975366,22.703237830493904,27.680506704226417,21.394261938677502,25.794829509108848,22.530820874538517,22.861254472832073,22.599963276257014,21.425260980200342,25.235732364647394,26.573541079628292,24.416490089196728,24.388232937496262,24.938134892173466,25.134500949298737,20.595164055648407,25.89622334575221,19.286456735326905,23.843646744723213,24.677549340152204,25.245566011819765,25.85936652422971,22.097017210866085,21.612916949694224,26.223895960405834,25.54731548714568,25.1862956779363,25.188659388601643,21.7456783247451,23.351054720773156,24.204049191358074,26.460710001305277,23.250842992216707,24.556109479613042,23.629482573540628,26.040550932539897,23.687032419549826,24.147788482641502,24.835944175905762,24.902411641698745,23.59083363287075,27.729144670590628,20.859464198504917,24.660756545623645,24.331505923715426,27.768553070179685,26.623901432209717,26.987979819813802,24.21038932536034,23.84956716644056,23.089893022444723,25.48461405393115,22.49740976970469,22.804398317211266,24.26228213668791,21.947143629390624,24.344786703943196,22.817393000414544,24.892682392885998,22.33865500079755,27.90543419458808,24.597917613351886,25.868019286121367,24.464298314317215,23.000840712862956,27.554972692278,25.788963070763206,26.91612733724925,25.418574966763323,24.619039721804796,26.046354352809182,20.566043737055047,23.768760318178124,26.244390599592066,23.312476898435108,24.647152617438508,23.041931066710703,22.342669276156315,23.065830131994254,24.71344611838623,25.084122147812675,27.393846352139622,26.466118686058287,25.83820058741713,24.72165560921815,22.769186973231434,26.204829877053097,21.405429197431275,23.955541918906626,26.45440262831636], 'Загрузка касс (%)', '#50E3C2', 691.8800000000001, 12);
+createCIRunChart('ciSysChart', {"runValues":[11.758848726948827,10.257268907723999,14.176268679834669,12.504123196931745,12.263822538875644,11.954373049336741,12.46347406157307,11.139895417074,10.160637918246977,11.63802069824527,12.232558290407608,12.599786327345678,12.872829766806348,10.883925649137627,10.905457158688892,10.801202495061885,12.195637353632357,10.483703845382333,10.445502407724804,11.815636663501014],"mean":11.677648657623974,"lower":11.192796364679252,"upper":12.162500950568697,"margin":0.48485229294472326}, 'Время в системе (мин)', '#4A90E2');
+createCIRunChart('ciUtilChart', {"runValues":[21.856420770279506,24.305234280828643,24.91029065748147,24.14826114646583,23.40590546793812,25.916573381099887,24.40521937020289,24.554455397966994,25.439548014266368,17.464702241176308,22.6589246924911,24.028626821657483,22.245124676776694,26.304202100616763,22.17113140886254,28.46983651219781,24.313723042452658,21.520278442066047,24.110679490135816,21.509073579949348],"mean":23.68691057474561,"lower":22.61949519394123,"upper":24.754325955549994,"margin":1.0674153808043823}, 'Загрузка касс (%)', '#50E3C2');
+createCISummaryChart('ciSummaryChart', [{"parameter":"Время в системе","mean":11.677648657623974,"lower":11.192796364679252,"upper":12.162500950568697},{"parameter":"Загрузка касс","mean":23.68691057474561,"lower":22.61949519394123,"upper":24.754325955549994}]);
 createAccuracyChart('accuracyChart', [{"n":5,"sysError":14.373930431597712,"utilError":6.143746226368905},{"n":10,"sysError":7.079970267071421,"utilError":7.379060077942895},{"n":15,"sysError":4.983145497220233,"utilError":5.090384029366015},{"n":20,"sysError":4.151968492631248,"utilError":4.5063512079217025},{"n":30,"sysError":2.9424219417570985,"utilError":3.537311864227413},{"n":40,"sysError":2.5580405488931333,"utilError":3.2867869389111855},{"n":50,"sysError":2.303954742900137,"utilError":2.9359037051163392},{"n":75,"sysError":1.803474615573533,"utilError":2.3586533206582305},{"n":100,"sysError":1.53327330798331,"utilError":2.108598113576003}]);
-createTimeSeriesChart('transientSeriesChart', [{"time":48.43569178068276,"value":14.754881770865419},{"time":145.30707534204828,"value":10.677101233096442},{"time":242.1784589034138,"value":10.30291878948063},{"time":339.0498424647793,"value":10.149525343350767},{"time":435.92122602614484,"value":11.682792267611926},{"time":532.7926095875104,"value":9.881027601585084},{"time":629.6639931488759,"value":9.437676330861228},{"time":726.5353767102414,"value":11.35226275643998},{"time":823.4067602716069,"value":9.723168657688156},{"time":920.2781438329724,"value":11.892836500360762}], 'Время в системе (мин)');
-createACFChart('acfChart', [{"lag":1,"value":0.08643391500815653},{"lag":2,"value":0.008333842070843063},{"lag":3,"value":0.02359742564833325}]);
+createTimeSeriesChart('transientSeriesChart', [{"time":48.43569178068276,"value":14.754881770865419},{"time":145.30707534204828,"value":10.677101233096442},{"time":242.1784589034138,"value":10.30291878948063},{"time":339.0498424647793,"value":10.149525343350767},{"time":435.92122602614484,"value":11.682792267611926},{"time":532.7926095875104,"value":9.881027601585084},{"time":629.6639931488759,"value":9.437676330861228},{"time":726.5353767102414,"value":11.35226275643998},{"time":823.4067602716069,"value":9.723168657688156},{"time":920.2781438329724,"value":11.892836500360762}], 'Время в системе (мин)', 10.98541912513404);
+createContinuousComparisonChart('continuousSysChart', {"shortRuns":[11.758848726948827,10.257268907723999,14.176268679834669,12.504123196931745,12.263822538875644,11.954373049336741,12.46347406157307,11.139895417074,10.160637918246977,11.63802069824527,12.232558290407608,12.599786327345678,12.872829766806348,10.883925649137627,10.905457158688892],"longRun":11.249503149672826,"shortMean":11.854086025811807,"shortStd":1.066571501941386,"diffPercent":5.374307363579555}, 'Время в системе (мин)', '#4A90E2');
+createContinuousComparisonChart('continuousUtilChart', {"shortRuns":[21.856420770279506,24.305234280828643,24.91029065748147,24.14826114646583,23.40590546793812,25.916573381099887,24.40521937020289,24.554455397966994,25.439548014266368,17.464702241176308,22.6589246924911,24.028626821657483,22.245124676776694,26.304202100616763,22.17113140886254],"longRun":23.57562920887851,"shortMean":23.587641361874038,"shortStd":2.167970640916298,"diffPercent":0.050951569050821995}, 'Загрузка касс (%)', '#50E3C2');
 createSensitivityChart('sensitivitySysChart', [{"parameter":"CheckoutCount","value":1,"meanSystemTime":12.274079163704593,"stdSystemTime":1.1004191439950122,"meanUtilization":0.5319154283647297,"stdUtilization":0.04497811121231179},{"parameter":"CheckoutCount","value":2,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutCount","value":3,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.1744943524430099,"stdUtilization":0.018199218463023723},{"parameter":"CheckoutCount","value":4,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.13087076433225742,"stdUtilization":0.013649413847267797},{"parameter":"CheckoutCount","value":5,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.10469661146580594,"stdUtilization":0.010919531077814239},{"parameter":"MeanInterArrivalTime","value":3,"meanSystemTime":14.65063587504325,"stdSystemTime":1.1911224450501976,"meanUtilization":0.41812462960464697,"stdUtilization":0.006288569224718889},{"parameter":"MeanInterArrivalTime","value":4,"meanSystemTime":12.983048038009436,"stdSystemTime":1.1917520677459434,"meanUtilization":0.3164443198780463,"stdUtilization":0.019320300249728695},{"parameter":"MeanInterArrivalTime","value":5,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"MeanInterArrivalTime","value":6,"meanSystemTime":11.107228458659664,"stdSystemTime":0.31273379320818046,"meanUtilization":0.22543761779267144,"stdUtilization":0.00785968683810653},{"parameter":"MeanInterArrivalTime","value":7,"meanSystemTime":11.078233294097332,"stdSystemTime":0.3769671962673937,"meanUtilization":0.18864948479593066,"stdUtilization":0.02923519893843227},{"parameter":"CheckoutTimeMax","value":2,"meanSystemTime":10.503576930924666,"stdSystemTime":0.6625337793630783,"meanUtilization":0.1572705238669763,"stdUtilization":0.021819418040140204},{"parameter":"CheckoutTimeMax","value":3,"meanSystemTime":11.137806321003103,"stdSystemTime":0.6192043913731488,"meanUtilization":0.2176949528111487,"stdUtilization":0.02389474076290432},{"parameter":"CheckoutTimeMax","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutTimeMax","value":5,"meanSystemTime":13.030433111192899,"stdSystemTime":1.7117396579508526,"meanUtilization":0.2893561273770422,"stdUtilization":0.022195120171639836},{"parameter":"CheckoutTimeMax","value":6,"meanSystemTime":14.043275822356753,"stdSystemTime":2.460119257653169,"meanUtilization":0.38198060602408895,"stdUtilization":0.03886483078376538},{"parameter":"DepartmentCount","value":1,"meanSystemTime":5.7909840577895215,"stdSystemTime":0.5013114340266508,"meanUtilization":0.2576428422899571,"stdUtilization":0.028685181323131442},{"parameter":"DepartmentCount","value":2,"meanSystemTime":6.809393631777575,"stdSystemTime":0.4999059074071489,"meanUtilization":0.25538368310420584,"stdUtilization":0.026983510578698838},{"parameter":"DepartmentCount","value":3,"meanSystemTime":7.777109967934773,"stdSystemTime":0.5906878242428711,"meanUtilization":0.22620908753017152,"stdUtilization":0.009187540165688578},{"parameter":"DepartmentCount","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437}], 'system');
 createSensitivityChart('sensitivityUtilChart', [{"parameter":"CheckoutCount","value":1,"meanSystemTime":12.274079163704593,"stdSystemTime":1.1004191439950122,"meanUtilization":0.5319154283647297,"stdUtilization":0.04497811121231179},{"parameter":"CheckoutCount","value":2,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutCount","value":3,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.1744943524430099,"stdUtilization":0.018199218463023723},{"parameter":"CheckoutCount","value":4,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.13087076433225742,"stdUtilization":0.013649413847267797},{"parameter":"CheckoutCount","value":5,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.10469661146580594,"stdUtilization":0.010919531077814239},{"parameter":"MeanInterArrivalTime","value":3,"meanSystemTime":14.65063587504325,"stdSystemTime":1.1911224450501976,"meanUtilization":0.41812462960464697,"stdUtilization":0.006288569224718889},{"parameter":"MeanInterArrivalTime","value":4,"meanSystemTime":12.983048038009436,"stdSystemTime":1.1917520677459434,"meanUtilization":0.3164443198780463,"stdUtilization":0.019320300249728695},{"parameter":"MeanInterArrivalTime","value":5,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"MeanInterArrivalTime","value":6,"meanSystemTime":11.107228458659664,"stdSystemTime":0.31273379320818046,"meanUtilization":0.22543761779267144,"stdUtilization":0.00785968683810653},{"parameter":"MeanInterArrivalTime","value":7,"meanSystemTime":11.078233294097332,"stdSystemTime":0.3769671962673937,"meanUtilization":0.18864948479593066,"stdUtilization":0.02923519893843227},{"parameter":"CheckoutTimeMax","value":2,"meanSystemTime":10.503576930924666,"stdSystemTime":0.6625337793630783,"meanUtilization":0.1572705238669763,"stdUtilization":0.021819418040140204},{"parameter":"CheckoutTimeMax","value":3,"meanSystemTime":11.137806321003103,"stdSystemTime":0.6192043913731488,"meanUtilization":0.2176949528111487,"stdUtilization":0.02389474076290432},{"parameter":"CheckoutTimeMax","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutTimeMax","value":5,"meanSystemTime":13.030433111192899,"stdSystemTime":1.7117396579508526,"meanUtilization":0.2893561273770422,"stdUtilization":0.022195120171639836},{"parameter":"CheckoutTimeMax","value":6,"meanSystemTime":14.043275822356753,"stdSystemTime":2.460119257653169,"meanUtilization":0.38198060602408895,"stdUtilization":0.03886483078376538},{"parameter":"DepartmentCount","value":1,"meanSystemTime":5.7909840577895215,"stdSystemTime":0.5013114340266508,"meanUtilization":0.2576428422899571,"stdUtilization":0.028685181323131442},{"parameter":"DepartmentCount","value":2,"meanSystemTime":6.809393631777575,"stdSystemTime":0.4999059074071489,"meanUtilization":0.25538368310420584,"stdUtilization":0.026983510578698838},{"parameter":"DepartmentCount","value":3,"meanSystemTime":7.777109967934773,"stdSystemTime":0.5906878242428711,"meanUtilization":0.22620908753017152,"stdUtilization":0.009187540165688578},{"parameter":"DepartmentCount","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437}], 'util');
+createSensitivityRangeChart('sensitivityRangeSysChart', [{"parameter":"CheckoutCount","value":1,"meanSystemTime":12.274079163704593,"stdSystemTime":1.1004191439950122,"meanUtilization":0.5319154283647297,"stdUtilization":0.04497811121231179},{"parameter":"CheckoutCount","value":2,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutCount","value":3,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.1744943524430099,"stdUtilization":0.018199218463023723},{"parameter":"CheckoutCount","value":4,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.13087076433225742,"stdUtilization":0.013649413847267797},{"parameter":"CheckoutCount","value":5,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.10469661146580594,"stdUtilization":0.010919531077814239},{"parameter":"MeanInterArrivalTime","value":3,"meanSystemTime":14.65063587504325,"stdSystemTime":1.1911224450501976,"meanUtilization":0.41812462960464697,"stdUtilization":0.006288569224718889},{"parameter":"MeanInterArrivalTime","value":4,"meanSystemTime":12.983048038009436,"stdSystemTime":1.1917520677459434,"meanUtilization":0.3164443198780463,"stdUtilization":0.019320300249728695},{"parameter":"MeanInterArrivalTime","value":5,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"MeanInterArrivalTime","value":6,"meanSystemTime":11.107228458659664,"stdSystemTime":0.31273379320818046,"meanUtilization":0.22543761779267144,"stdUtilization":0.00785968683810653},{"parameter":"MeanInterArrivalTime","value":7,"meanSystemTime":11.078233294097332,"stdSystemTime":0.3769671962673937,"meanUtilization":0.18864948479593066,"stdUtilization":0.02923519893843227},{"parameter":"CheckoutTimeMax","value":2,"meanSystemTime":10.503576930924666,"stdSystemTime":0.6625337793630783,"meanUtilization":0.1572705238669763,"stdUtilization":0.021819418040140204},{"parameter":"CheckoutTimeMax","value":3,"meanSystemTime":11.137806321003103,"stdSystemTime":0.6192043913731488,"meanUtilization":0.2176949528111487,"stdUtilization":0.02389474076290432},{"parameter":"CheckoutTimeMax","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutTimeMax","value":5,"meanSystemTime":13.030433111192899,"stdSystemTime":1.7117396579508526,"meanUtilization":0.2893561273770422,"stdUtilization":0.022195120171639836},{"parameter":"CheckoutTimeMax","value":6,"meanSystemTime":14.043275822356753,"stdSystemTime":2.460119257653169,"meanUtilization":0.38198060602408895,"stdUtilization":0.03886483078376538},{"parameter":"DepartmentCount","value":1,"meanSystemTime":5.7909840577895215,"stdSystemTime":0.5013114340266508,"meanUtilization":0.2576428422899571,"stdUtilization":0.028685181323131442},{"parameter":"DepartmentCount","value":2,"meanSystemTime":6.809393631777575,"stdSystemTime":0.4999059074071489,"meanUtilization":0.25538368310420584,"stdUtilization":0.026983510578698838},{"parameter":"DepartmentCount","value":3,"meanSystemTime":7.777109967934773,"stdSystemTime":0.5906878242428711,"meanUtilization":0.22620908753017152,"stdUtilization":0.009187540165688578},{"parameter":"DepartmentCount","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437}], 'system');
+createSensitivityRangeChart('sensitivityRangeUtilChart', [{"parameter":"CheckoutCount","value":1,"meanSystemTime":12.274079163704593,"stdSystemTime":1.1004191439950122,"meanUtilization":0.5319154283647297,"stdUtilization":0.04497811121231179},{"parameter":"CheckoutCount","value":2,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutCount","value":3,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.1744943524430099,"stdUtilization":0.018199218463023723},{"parameter":"CheckoutCount","value":4,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.13087076433225742,"stdUtilization":0.013649413847267797},{"parameter":"CheckoutCount","value":5,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.10469661146580594,"stdUtilization":0.010919531077814239},{"parameter":"MeanInterArrivalTime","value":3,"meanSystemTime":14.65063587504325,"stdSystemTime":1.1911224450501976,"meanUtilization":0.41812462960464697,"stdUtilization":0.006288569224718889},{"parameter":"MeanInterArrivalTime","value":4,"meanSystemTime":12.983048038009436,"stdSystemTime":1.1917520677459434,"meanUtilization":0.3164443198780463,"stdUtilization":0.019320300249728695},{"parameter":"MeanInterArrivalTime","value":5,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"MeanInterArrivalTime","value":6,"meanSystemTime":11.107228458659664,"stdSystemTime":0.31273379320818046,"meanUtilization":0.22543761779267144,"stdUtilization":0.00785968683810653},{"parameter":"MeanInterArrivalTime","value":7,"meanSystemTime":11.078233294097332,"stdSystemTime":0.3769671962673937,"meanUtilization":0.18864948479593066,"stdUtilization":0.02923519893843227},{"parameter":"CheckoutTimeMax","value":2,"meanSystemTime":10.503576930924666,"stdSystemTime":0.6625337793630783,"meanUtilization":0.1572705238669763,"stdUtilization":0.021819418040140204},{"parameter":"CheckoutTimeMax","value":3,"meanSystemTime":11.137806321003103,"stdSystemTime":0.6192043913731488,"meanUtilization":0.2176949528111487,"stdUtilization":0.02389474076290432},{"parameter":"CheckoutTimeMax","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutTimeMax","value":5,"meanSystemTime":13.030433111192899,"stdSystemTime":1.7117396579508526,"meanUtilization":0.2893561273770422,"stdUtilization":0.022195120171639836},{"parameter":"CheckoutTimeMax","value":6,"meanSystemTime":14.043275822356753,"stdSystemTime":2.460119257653169,"meanUtilization":0.38198060602408895,"stdUtilization":0.03886483078376538},{"parameter":"DepartmentCount","value":1,"meanSystemTime":5.7909840577895215,"stdSystemTime":0.5013114340266508,"meanUtilization":0.2576428422899571,"stdUtilization":0.028685181323131442},{"parameter":"DepartmentCount","value":2,"meanSystemTime":6.809393631777575,"stdSystemTime":0.4999059074071489,"meanUtilization":0.25538368310420584,"stdUtilization":0.026983510578698838},{"parameter":"DepartmentCount","value":3,"meanSystemTime":7.777109967934773,"stdSystemTime":0.5906878242428711,"meanUtilization":0.22620908753017152,"stdUtilization":0.009187540165688578},{"parameter":"DepartmentCount","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437}], 'util');
+createNormalizedSensitivityChart('normalizedSensitivitySysChart', [{"parameter":"CheckoutCount","value":1,"meanSystemTime":12.274079163704593,"stdSystemTime":1.1004191439950122,"meanUtilization":0.5319154283647297,"stdUtilization":0.04497811121231179},{"parameter":"CheckoutCount","value":2,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutCount","value":3,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.1744943524430099,"stdUtilization":0.018199218463023723},{"parameter":"CheckoutCount","value":4,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.13087076433225742,"stdUtilization":0.013649413847267797},{"parameter":"CheckoutCount","value":5,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.10469661146580594,"stdUtilization":0.010919531077814239},{"parameter":"MeanInterArrivalTime","value":3,"meanSystemTime":14.65063587504325,"stdSystemTime":1.1911224450501976,"meanUtilization":0.41812462960464697,"stdUtilization":0.006288569224718889},{"parameter":"MeanInterArrivalTime","value":4,"meanSystemTime":12.983048038009436,"stdSystemTime":1.1917520677459434,"meanUtilization":0.3164443198780463,"stdUtilization":0.019320300249728695},{"parameter":"MeanInterArrivalTime","value":5,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"MeanInterArrivalTime","value":6,"meanSystemTime":11.107228458659664,"stdSystemTime":0.31273379320818046,"meanUtilization":0.22543761779267144,"stdUtilization":0.00785968683810653},{"parameter":"MeanInterArrivalTime","value":7,"meanSystemTime":11.078233294097332,"stdSystemTime":0.3769671962673937,"meanUtilization":0.18864948479593066,"stdUtilization":0.02923519893843227},{"parameter":"CheckoutTimeMax","value":2,"meanSystemTime":10.503576930924666,"stdSystemTime":0.6625337793630783,"meanUtilization":0.1572705238669763,"stdUtilization":0.021819418040140204},{"parameter":"CheckoutTimeMax","value":3,"meanSystemTime":11.137806321003103,"stdSystemTime":0.6192043913731488,"meanUtilization":0.2176949528111487,"stdUtilization":0.02389474076290432},{"parameter":"CheckoutTimeMax","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutTimeMax","value":5,"meanSystemTime":13.030433111192899,"stdSystemTime":1.7117396579508526,"meanUtilization":0.2893561273770422,"stdUtilization":0.022195120171639836},{"parameter":"CheckoutTimeMax","value":6,"meanSystemTime":14.043275822356753,"stdSystemTime":2.460119257653169,"meanUtilization":0.38198060602408895,"stdUtilization":0.03886483078376538},{"parameter":"DepartmentCount","value":1,"meanSystemTime":5.7909840577895215,"stdSystemTime":0.5013114340266508,"meanUtilization":0.2576428422899571,"stdUtilization":0.028685181323131442},{"parameter":"DepartmentCount","value":2,"meanSystemTime":6.809393631777575,"stdSystemTime":0.4999059074071489,"meanUtilization":0.25538368310420584,"stdUtilization":0.026983510578698838},{"parameter":"DepartmentCount","value":3,"meanSystemTime":7.777109967934773,"stdSystemTime":0.5906878242428711,"meanUtilization":0.22620908753017152,"stdUtilization":0.009187540165688578},{"parameter":"DepartmentCount","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437}], 'system');
+createNormalizedSensitivityChart('normalizedSensitivityUtilChart', [{"parameter":"CheckoutCount","value":1,"meanSystemTime":12.274079163704593,"stdSystemTime":1.1004191439950122,"meanUtilization":0.5319154283647297,"stdUtilization":0.04497811121231179},{"parameter":"CheckoutCount","value":2,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutCount","value":3,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.1744943524430099,"stdUtilization":0.018199218463023723},{"parameter":"CheckoutCount","value":4,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.13087076433225742,"stdUtilization":0.013649413847267797},{"parameter":"CheckoutCount","value":5,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.10469661146580594,"stdUtilization":0.010919531077814239},{"parameter":"MeanInterArrivalTime","value":3,"meanSystemTime":14.65063587504325,"stdSystemTime":1.1911224450501976,"meanUtilization":0.41812462960464697,"stdUtilization":0.006288569224718889},{"parameter":"MeanInterArrivalTime","value":4,"meanSystemTime":12.983048038009436,"stdSystemTime":1.1917520677459434,"meanUtilization":0.3164443198780463,"stdUtilization":0.019320300249728695},{"parameter":"MeanInterArrivalTime","value":5,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"MeanInterArrivalTime","value":6,"meanSystemTime":11.107228458659664,"stdSystemTime":0.31273379320818046,"meanUtilization":0.22543761779267144,"stdUtilization":0.00785968683810653},{"parameter":"MeanInterArrivalTime","value":7,"meanSystemTime":11.078233294097332,"stdSystemTime":0.3769671962673937,"meanUtilization":0.18864948479593066,"stdUtilization":0.02923519893843227},{"parameter":"CheckoutTimeMax","value":2,"meanSystemTime":10.503576930924666,"stdSystemTime":0.6625337793630783,"meanUtilization":0.1572705238669763,"stdUtilization":0.021819418040140204},{"parameter":"CheckoutTimeMax","value":3,"meanSystemTime":11.137806321003103,"stdSystemTime":0.6192043913731488,"meanUtilization":0.2176949528111487,"stdUtilization":0.02389474076290432},{"parameter":"CheckoutTimeMax","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutTimeMax","value":5,"meanSystemTime":13.030433111192899,"stdSystemTime":1.7117396579508526,"meanUtilization":0.2893561273770422,"stdUtilization":0.022195120171639836},{"parameter":"CheckoutTimeMax","value":6,"meanSystemTime":14.043275822356753,"stdSystemTime":2.460119257653169,"meanUtilization":0.38198060602408895,"stdUtilization":0.03886483078376538},{"parameter":"DepartmentCount","value":1,"meanSystemTime":5.7909840577895215,"stdSystemTime":0.5013114340266508,"meanUtilization":0.2576428422899571,"stdUtilization":0.028685181323131442},{"parameter":"DepartmentCount","value":2,"meanSystemTime":6.809393631777575,"stdSystemTime":0.4999059074071489,"meanUtilization":0.25538368310420584,"stdUtilization":0.026983510578698838},{"parameter":"DepartmentCount","value":3,"meanSystemTime":7.777109967934773,"stdSystemTime":0.5906878242428711,"meanUtilization":0.22620908753017152,"stdUtilization":0.009187540165688578},{"parameter":"DepartmentCount","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437}], 'util');
 
         } catch (e) {
             console.error('Ошибка при создании графиков:', e);

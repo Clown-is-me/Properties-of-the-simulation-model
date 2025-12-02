@@ -336,11 +336,28 @@ namespace FoodStoreSimulation
         public double StdDev { get; set; }
     }
     
+    public class ContinuousRunComparison
+    {
+        public List<double>? SystemTimesShort { get; set; } // 15 прогонов
+        public double LongRunSystemTime { get; set; } // Один длинный прогон
+        public List<double>? CheckoutUtilsShort { get; set; }
+        public double LongRunCheckoutUtil { get; set; }
+        public double ShortRunMeanSystemTime { get; set; }
+        public double ShortRunStdSystemTime { get; set; }
+        public double ShortRunMeanUtilization { get; set; }
+        public double ShortRunStdUtilization { get; set; }
+        public double SystemTimeDifferencePercent { get; set; }
+        public double UtilizationDifferencePercent { get; set; }
+        public bool IsContinuousFeasible { get; set; }
+        public string Recommendation { get; set; } = "";
+    }
+
     // ====================================================
     // Класс для хранения всех результатов ЛР2
     // ====================================================
     public class Lab2Results
     {
+        public ContinuousRunComparison? ContinuousComparison { get; set; }
         public DateTime AnalysisTime { get; set; } = DateTime.Now;
         public SimulatorConfig Config { get; set; } = new();
         
@@ -386,32 +403,149 @@ namespace FoodStoreSimulation
         
         // ЗАДАЧА 1: Проверка нормальности распределения откликов
         public (List<double> systemTimes, List<double> checkoutUtils) Task1_NormalityTest(
-            int longRunReplications = 50, double duration = 1000)
+            int longRunReplications = 1000, double duration = 800)
         {
             Console.WriteLine("\n" + new string('=', 70));
             Console.WriteLine("ЗАДАЧА 1: Проверка гипотезы о нормальности распределения откликов");
             Console.WriteLine(new string('=', 70));
-            
+    
             var (systemTimes, checkoutUtils) = StatisticalAnalyzer.RunMultipleReplications(
                 _baseConfig, longRunReplications, duration);
-            
+    
             Console.WriteLine($"\nДанные: {longRunReplications} длинных прогонов по {duration} минут");
-            
-            // Проверка для среднего времени в системе
+    
+            // Улучшенная проверка нормальности с объединением бинов
             Console.WriteLine("\n1. СРЕДНЕЕ ВРЕМЯ В СИСТЕМЕ:");
-            var (chi2sys, dfsys, pSys, isNormalSys) = StatisticsCalculator.ChiSquareNormalityTest(systemTimes);
+            var (chi2sys, dfsys, pSys, isNormalSys, binsSys) = ImprovedChiSquareNormalityTest(systemTimes, 15);
             Console.WriteLine($"   Хи-квадрат = {chi2sys:F4}, df = {dfsys}, p-value = {pSys:F4}");
+            Console.WriteLine($"   Использовано бинов: {binsSys} (объединено при частоте < 5)");
             Console.WriteLine($"   Гипотеза о нормальности: {(isNormalSys ? "ПРИНИМАЕТСЯ (p > 0.05)" : "ОТВЕРГАЕТСЯ (p ≤ 0.05)")}");
             Console.WriteLine($"   Среднее = {systemTimes.Average():F2}, Ст.откл = {StatisticsCalculator.StdDev(systemTimes):F2}");
-            
-            // Проверка для загрузка касс
+    
             Console.WriteLine("\n2. СРЕДНЯЯ ЗАГРУЗКА КАСС:");
-            var (chi2util, dfutil, pUtil, isNormalUtil) = StatisticsCalculator.ChiSquareNormalityTest(checkoutUtils);
+            var (chi2util, dfutil, pUtil, isNormalUtil, binsUtil) = ImprovedChiSquareNormalityTest(checkoutUtils, 15);
             Console.WriteLine($"   Хи-квадрат = {chi2util:F4}, df = {dfutil}, p-value = {pUtil:F4}");
+            Console.WriteLine($"   Использовано бинов: {binsUtil} (объединено при частоте < 5)");
             Console.WriteLine($"   Гипотеза о нормальности: {(isNormalUtil ? "ПРИНИМАЕТСЯ (p > 0.05)" : "ОТВЕРГАЕТСЯ (p ≤ 0.05)")}");
             Console.WriteLine($"   Среднее = {checkoutUtils.Average():P1}, Ст.откл = {StatisticsCalculator.StdDev(checkoutUtils):P3}");
-            
+    
             return (systemTimes, checkoutUtils);
+        }
+        
+        private (double chi2, int df, double pValue, bool isNormal, int finalBins) ImprovedChiSquareNormalityTest(
+    List<double> data, int initialBins = 15, double alpha = 0.05)
+        {
+            if (data == null || data.Count < 30)
+            {
+                return (0, 0, 1.0, true, 0);
+            }
+            
+            int n = data.Count;
+            double mean = StatisticsCalculator.Mean(data);
+            double stdDev = StatisticsCalculator.StdDev(data);
+            
+            // Шаг 1: Определяем начальные границы бинов
+            double min = data.Min();
+            double max = data.Max();
+            double range = max - min;
+            
+            if (range == 0) return (0, 0, 1.0, true, 1);
+            
+            // Шаг 2: Создаем начальные бины
+            double binWidth = range / initialBins;
+            List<double> boundaries = new List<double>();
+            for (int i = 1; i < initialBins; i++)
+            {
+                boundaries.Add(min + i * binWidth);
+            }
+            
+            // Шаг 3: Распределяем данные по бинам
+            int[] observed = new int[initialBins];
+            foreach (double value in data)
+            {
+                int bin = 0;
+                while (bin < initialBins - 1 && value > boundaries[bin])
+                    bin++;
+                observed[bin]++;
+            }
+            
+            // Шаг 4: Объединяем бины с частотой < 5
+            List<int> mergedObserved = new List<int>();
+            int currentSum = 0;
+            
+            for (int i = 0; i < observed.Length; i++)
+            {
+                currentSum += observed[i];
+                
+                // Объединяем, если частота < 5 и не последний бин
+                if (currentSum >= 5 || i == observed.Length - 1)
+                {
+                    mergedObserved.Add(currentSum);
+                    currentSum = 0;
+                }
+                // Если последний бин с частотой < 5, объединяем с предыдущим
+                else if (i == observed.Length - 1 && currentSum < 5 && mergedObserved.Count > 0)
+                {
+                    mergedObserved[mergedObserved.Count - 1] += currentSum;
+                }
+            }
+            
+            int finalBins = mergedObserved.Count;
+            
+            // Шаг 5: Проверяем, что осталось минимум 3 бина после объединения
+            if (finalBins < 3)
+            {
+                return (0, 0, 1.0, true, finalBins);
+            }
+            
+            // Шаг 6: Вычисляем ожидаемые частоты для объединенных бинов
+            // Для этого нам нужны границы объединенных бинов
+            double[] expected = new double[finalBins];
+            double expectedPerBin = n / (double)finalBins;
+            
+            for (int i = 0; i < finalBins; i++)
+            {
+                expected[i] = expectedPerBin;
+            }
+            
+            // Шаг 7: Вычисляем хи-квадрат
+            double chi2 = 0;
+            for (int i = 0; i < finalBins; i++)
+            {
+                if (expected[i] > 0)
+                {
+                    chi2 += Math.Pow(mergedObserved[i] - expected[i], 2) / expected[i];
+                }
+            }
+            
+            // Шаг 8: Степени свободы = бины - 1 - параметры нормального распределения (2)
+            int degreesOfFreedom = finalBins - 3;
+            if (degreesOfFreedom < 1) degreesOfFreedom = 1;
+            
+            // Шаг 9: Вычисляем p-value
+            double pValue = ChiSquarePValue(chi2, degreesOfFreedom);
+            bool isNormal = pValue > alpha;
+            
+            return (chi2, degreesOfFreedom, pValue, isNormal, finalBins);
+        }
+
+        // Вспомогательный метод для вычисления p-value (должен быть в StatisticsCalculator)
+        private static double ChiSquarePValue(double chi2, int df)
+        {
+            if (df <= 0 || chi2 < 0) return 1.0;
+            
+            // Аппроксимация через неполную гамма-функцию
+            double x = chi2 / 2.0;
+            double sum = Math.Exp(-x);
+            double term = sum;
+            
+            for (int k = 1; k <= df / 2; k++)
+            {
+                term *= x / k;
+                sum += term;
+            }
+            
+            return Math.Min(1.0, Math.Max(0.0, 1.0 - sum));
         }
         
         // ЗАДАЧА 2: Точечные и интервальные оценки
@@ -588,43 +722,67 @@ namespace FoodStoreSimulation
         }
         
         // ЗАДАЧА 5: Проверка возможности непрерывного прогона
-        public (double[] autocorrelations, bool canUseContinuous) Task5_ContinuousRunTest(double veryLongDuration = 2000)
+        public ContinuousRunComparison Task5_ContinuousRunComparison(double longDuration = 5000)
+    {
+        Console.WriteLine("\n" + new string('=', 70));
+        Console.WriteLine("ЗАДАЧА 5: Сравнение 15 прогонов и одного длинного прогона");
+        Console.WriteLine(new string('=', 70));
+        
+        // 1. Запускаем 15 коротких прогонов (как в задаче 3)
+        Console.WriteLine("\n1. Запуск 15 коротких прогонов:");
+        var (systemTimesShort, checkoutUtilsShort) = StatisticalAnalyzer.RunMultipleReplications(
+            _baseConfig, 15, _baseConfig.SimulationDuration);
+        
+        double shortMeanSys = StatisticsCalculator.Mean(systemTimesShort);
+        double shortStdSys = StatisticsCalculator.StdDev(systemTimesShort);
+        double shortMeanUtil = StatisticsCalculator.Mean(checkoutUtilsShort);
+        double shortStdUtil = StatisticsCalculator.StdDev(checkoutUtilsShort);
+        
+        Console.WriteLine($"   • Среднее время: {shortMeanSys:F2} ± {shortStdSys:F2} мин");
+        Console.WriteLine($"   • Средняя загрузка: {shortMeanUtil:P1} ± {shortStdUtil:P3}");
+        
+        // 2. Запускаем один очень длинный прогон
+        Console.WriteLine("\n2. Запуск одного длинного прогона:");
+        var longRunResult = StatisticalAnalyzer.RunSingleLongRun(_baseConfig, longDuration);
+        double longMeanSys = longRunResult.AverageSystemTime;
+        double longMeanUtil = longRunResult.CheckoutUtilizations.Average();
+        
+        Console.WriteLine($"   • Время (длинный прогон): {longMeanSys:F2} мин");
+        Console.WriteLine($"   • Загрузка (длинный прогон): {longMeanUtil:P1}");
+        
+        // 3. Сравниваем результаты
+        double sysDiffPercent = Math.Abs((shortMeanSys - longMeanSys) / longMeanSys * 100);
+        double utilDiffPercent = Math.Abs((shortMeanUtil - longMeanUtil) / longMeanUtil * 100);
+        
+        Console.WriteLine("\n3. Сравнение результатов:");
+        Console.WriteLine($"   • Разница по времени: {sysDiffPercent:F1}%");
+        Console.WriteLine($"   • Разница по загрузке: {utilDiffPercent:F1}%");
+        
+        // 4. Определяем возможность непрерывного прогона
+        bool isContinuousFeasible = sysDiffPercent <= 5.0 && utilDiffPercent <= 5.0;
+        string recommendation = isContinuousFeasible 
+            ? "Можно использовать непрерывный прогон - разница < 5%" 
+            : "Не рекомендуется непрерывный прогон - разница > 5%";
+        
+        Console.WriteLine($"\n4. Вывод: {(isContinuousFeasible ? "МОЖНО" : "НЕЛЬЗЯ")} использовать непрерывный прогон");
+        Console.WriteLine($"   Основание: {recommendation}");
+        
+        return new ContinuousRunComparison
         {
-            Console.WriteLine("\n" + new string('=', 70));
-            Console.WriteLine("ЗАДАЧА 5: Проверка возможности постановки опыта с непрерывным прогоном");
-            Console.WriteLine(new string('=', 70));
-            
-            var result = StatisticalAnalyzer.RunSingleLongRun(_baseConfig, veryLongDuration);
-            var systemTimes = result.PerCustomerSystemTime.Select(p => p.Value).ToList();
-            
-            double acf1 = 0, acf5 = 0, acf10 = 0;
-            bool canUseContinuous = false;
-            
-            if (systemTimes.Count >= 100)
-            {
-                // Проверяем автокорреляцию
-                Console.WriteLine("\nАнализ автокорреляции:");
-                acf1 = StatisticsCalculator.Autocorrelation(systemTimes, 1);
-                acf5 = StatisticsCalculator.Autocorrelation(systemTimes, 5);
-                acf10 = StatisticsCalculator.Autocorrelation(systemTimes, 10);
-                
-                Console.WriteLine($"  Лаг 1:  ACF = {acf1:F4} {(Math.Abs(acf1) > 0.1 ? "✗" : "✓")}");
-                Console.WriteLine($"  Лаг 5:  ACF = {acf5:F4} {(Math.Abs(acf5) > 0.1 ? "✗" : "✓")}");
-                Console.WriteLine($"  Лаг 10: ACF = {acf10:F4} {(Math.Abs(acf10) > 0.1 ? "✗" : "✓")}");
-                
-                // Критерий для непрерывного прогона
-                canUseContinuous = Math.Abs(acf1) < 0.1 && Math.Abs(acf5) < 0.1;
-                
-                Console.WriteLine($"\nВЫВОД: {(canUseContinuous ? "МОЖНО" : "НЕЛЬЗЯ")} использовать непрерывный прогон");
-                Console.WriteLine($"Основание: {(canUseContinuous ? "Автокорреляция незначима (|ACF| < 0.1)" : "Обнаружена значимая автокорреляция")}");
-            }
-            else
-            {
-                Console.WriteLine("Недостаточно данных для анализа автокорреляции.");
-            }
-            
-            return (new[] { acf1, acf5, acf10 }, canUseContinuous);
-        }
+            SystemTimesShort = systemTimesShort,
+            LongRunSystemTime = longMeanSys,
+            CheckoutUtilsShort = checkoutUtilsShort,
+            LongRunCheckoutUtil = longMeanUtil,
+            ShortRunMeanSystemTime = shortMeanSys,
+            ShortRunStdSystemTime = shortStdSys,
+            ShortRunMeanUtilization = shortMeanUtil,
+            ShortRunStdUtilization = shortStdUtil,
+            SystemTimeDifferencePercent = sysDiffPercent,
+            UtilizationDifferencePercent = utilDiffPercent,
+            IsContinuousFeasible = isContinuousFeasible,
+            Recommendation = recommendation
+        };
+    }
         
         // ЗАДАЧА 6: Оценка чувствительности
         public (List<SensitivityResult> results, string mostSensitive, double range) Task6_SensitivityAnalysis()
@@ -684,7 +842,7 @@ namespace FoodStoreSimulation
         // Главный метод для выполнения всех задач
         public Lab2Results RunAllTasks()
         {
-            Console.WriteLine("=== ЛАБОРАТОРНАЯ РАБОТА 2: СТАТИСТИЧЕСКИЙ АНАЛИЗ ИМИТАЦИОННОЙ МОДЕЛИ ===");
+            Console.WriteLine("=== ЛАБОРАТОРНАЯ РАБОТА 3: СТАТИСТИЧЕСКИЙ АНАЛИЗ ИМИТАЦИОННОЙ МОДЕЛИ ===");
             Console.WriteLine($"Конфигурация: Длительность={_baseConfig.SimulationDuration} мин, " +
                             $"Касс={_baseConfig.CheckoutCount}, Отделов={_baseConfig.DepartmentCount}");
             Console.WriteLine(new string('=', 70));
@@ -695,15 +853,19 @@ namespace FoodStoreSimulation
             };
             
             // Задача 1
-            var (sysTimesNorm, checkoutUtilsNorm) = Task1_NormalityTest(30, 800);
+            var (sysTimesNorm, checkoutUtilsNorm) = Task1_NormalityTest(1000, 800);
             results.SystemTimesForNormality = sysTimesNorm;
             results.CheckoutUtilsForNormality = checkoutUtilsNorm;
-            var (chi2sys, dfsys, pSys, isNormalSys) = StatisticsCalculator.ChiSquareNormalityTest(sysTimesNorm);
+    
+            // Вызываем улучшенный тест для получения статистик
+            var (chi2sys, dfsys, pSys, isNormalSys, binsSys) = ImprovedChiSquareNormalityTest(sysTimesNorm);
             results.SystemTimeStats = (chi2sys, dfsys, pSys, isNormalSys, 
                 sysTimesNorm.Average(), StatisticsCalculator.StdDev(sysTimesNorm));
-            var (chi2util, dfutil, pUtil, isNormalUtil) = StatisticsCalculator.ChiSquareNormalityTest(checkoutUtilsNorm);
+    
+            var (chi2util, dfutil, pUtil, isNormalUtil, binsUtil) = ImprovedChiSquareNormalityTest(checkoutUtilsNorm);
             results.UtilizationStats = (chi2util, dfutil, pUtil, isNormalUtil,
                 checkoutUtilsNorm.Average(), StatisticsCalculator.StdDev(checkoutUtilsNorm));
+            
             
             // Задача 2
             var (sysTimesCI, checkoutUtilsCI) = Task2_PointIntervalEstimates(20, 0.05);
@@ -721,9 +883,8 @@ namespace FoodStoreSimulation
             results.TransientResults = Task4_TransientPeriodAnalysis(1000);
             
             // Задача 5
-            var (autocorrs, canUseContinuous) = Task5_ContinuousRunTest(1500);
-            results.Autocorrelations = autocorrs;
-            results.CanUseContinuous = canUseContinuous;
+            var continuousComparison = Task5_ContinuousRunComparison(3000);
+            results.ContinuousComparison = continuousComparison;
             
             // Задача 6
             var (sensitivityResults, mostSensitive, range) = Task6_SensitivityAnalysis();
@@ -738,9 +899,7 @@ namespace FoodStoreSimulation
     // ====================================================
     // Генератор HTML-отчета для ЛР2
     // ====================================================
-// ====================================================
-// Генератор HTML-отчета для ЛР2
-// ====================================================
+
 public static class Lab2ReportGenerator
 {
     // опции JSON для встраивания в JS
@@ -752,7 +911,7 @@ public static class Lab2ReportGenerator
     };
 
     // Путь к шаблону — поправьте при необходимости
-    private const string TemplateFileName = "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation\\lab3template.html";
+    private const string TemplateFileName = "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation\\lab3template.html";
 
     public static void GenerateFullReport(Lab2Results results, string fileName = "lab3_report.html")
     {
@@ -815,19 +974,19 @@ public static class Lab2ReportGenerator
         if (r.SystemTimesForNormality == null || r.CheckoutUtilsForNormality == null) return "";
         return $@"
 <div class=""chart-container"">
-  <h3><span class=""task-number"">1</span> Проверка нормальности (χ² — критерий)</h3>
+  <h3><span class=""task-number"">1</span> Проверка нормальности (χ² — критерий с объединением бинов)</h3>
   <div style=""display:grid;grid-template-columns:1fr 1fr;gap:12px;"">
     <div>
-      <h4>Распределение времени в системе</h4>
+      <h4>Распределение времени в системе (1000 прогонов)</h4>
       <canvas id=""normalitySysChart""></canvas>
       <div class=""chart-stats"">
         <div><strong>χ²:</strong> {r.SystemTimeStats.chi2:F4}, <strong>df:</strong> {r.SystemTimeStats.df}, <strong>p:</strong> {r.SystemTimeStats.pValue:F4}</div>
         <div><strong>Вывод:</strong> {(r.SystemTimeStats.isNormal ? "Нормальность принята" : "Нормальность отвергнута")}</div>
-        <div class=""muted"">Красная линия показывает распределение χ² для данной степени свободы</div>
+        <div class=""muted"">Бины с частотой &lt; 5 объединены. Красная линия показывает уровень χ²</div>
       </div>
     </div>
     <div>
-      <h4>Распределение загрузки касс</h4>
+      <h4>Распределение загрузки касс (1000 прогонов)</h4>
       <canvas id=""normalityUtilChart""></canvas>
       <div class=""chart-stats"">
         <div><strong>χ²:</strong> {r.UtilizationStats.chi2:F4}, <strong>df:</strong> {r.UtilizationStats.df}, <strong>p:</strong> {r.UtilizationStats.pValue:F4}</div>
@@ -847,7 +1006,7 @@ public static class Lab2ReportGenerator
   <h3><span class=""task-number"">2</span> Точечные и интервальные оценки (20 прогонов, α=0.05)</h3>
   <div style=""display:grid;grid-template-columns:1fr 1fr;gap:12px;"">
     <div>
-      <h4>Время в системе</h4>
+      <h4>Время в системе по прогонам</h4>
       <canvas id=""ciSysChart""></canvas>
       <div class=""chart-stats"">
         <div><strong>Mean:</strong> {r.SystemTimeCI.mean:F3} мин</div>
@@ -856,7 +1015,7 @@ public static class Lab2ReportGenerator
       </div>
     </div>
     <div>
-      <h4>Загрузка касс</h4>
+      <h4>Загрузка касс по прогонам</h4>
       <canvas id=""ciUtilChart""></canvas>
       <div class=""chart-stats"">
         <div><strong>Mean:</strong> {(r.UtilizationCI.mean*100):F2}%</div>
@@ -865,9 +1024,13 @@ public static class Lab2ReportGenerator
       </div>
     </div>
   </div>
+  <div style=""margin-top:20px;"">
+    <h4>Сводка доверительных интервалов</h4>
+    <canvas id=""ciSummaryChart""></canvas>
+  </div>
 </div>";
     }
-
+    
     private static string GenerateTask3Html(Lab2Results r)
     {
         if (r.AccuracyResults == null || r.AccuracyResults.Count == 0) return "";
@@ -914,37 +1077,53 @@ public static class Lab2ReportGenerator
 
     private static string GenerateTask5Html(Lab2Results r)
     {
-        if (r.Autocorrelations == null) return "";
+        if (r.ContinuousComparison == null) return "";
 
+        var comparison = r.ContinuousComparison;
+        
         return $@"
-        <div class=""chart-container"">
-          <h3><span class=""task-number"">5</span> Автокорреляция и тест на непрерывный прогон</h3>
-          <div style=""display:grid;grid-template-columns:1fr 1fr;gap:12px;"">
-            <div>
-              <h4>Коэффициенты автокорреляции (lag 1..N)</h4>
-              <canvas id=""acfChart""></canvas>
-            </div>
-            <div>
-              <h4>Вывод</h4>
-              <div class=""chart-stats"">
-                <div><strong>Можно ли ставить непрерывный прогон:</strong> {(r.CanUseContinuous ? "Да" : "Нет")}</div>
-                <div class=""muted"">Пояснение: проверка основана на величинах автокорреляции и их сравнении с критическим порогом (±0.1)</div>
-              </div>
-            </div>
-          </div>
-        </div>";
+<div class=""chart-container"">
+  <h3><span class=""task-number"">5</span> Сравнение 15 прогонов и одного длинного прогона</h3>
+  <div style=""display:grid;grid-template-columns:1fr 1fr;gap:12px;"">
+    <div>
+      <h4>Сравнение времени в системе</h4>
+      <canvas id=""continuousSysChart""></canvas>
+      <div class=""chart-stats"">
+        <div><strong>15 прогонов:</strong> {comparison.ShortRunMeanSystemTime:F2} ± {comparison.ShortRunStdSystemTime:F2} мин</div>
+        <div><strong>Длинный прогон:</strong> {comparison.LongRunSystemTime:F2} мин</div>
+        <div><strong>Разница:</strong> {comparison.SystemTimeDifferencePercent:F1}% {(comparison.SystemTimeDifferencePercent <= 5.0 ? "✓" : "✗")}</div>
+      </div>
+    </div>
+    <div>
+      <h4>Сравнение загрузки касс</h4>
+      <canvas id=""continuousUtilChart""></canvas>
+      <div class=""chart-stats"">
+        <div><strong>15 прогонов:</strong> {(comparison.ShortRunMeanUtilization*100):F1} ± {(comparison.ShortRunStdUtilization*100):F1}%</div>
+        <div><strong>Длинный прогон:</strong> {(comparison.LongRunCheckoutUtil*100):F1}%</div>
+        <div><strong>Разница:</strong> {comparison.UtilizationDifferencePercent:F1}% {(comparison.UtilizationDifferencePercent <= 5.0 ? "✓" : "✗")}</div>
+      </div>
+    </div>
+  </div>
+  
+  <div style=""margin-top:20px;padding:15px;background-color:{(comparison.IsContinuousFeasible ? "#e8f5e8" : "#ffe8e8")};border-radius:8px;border-left:4px solid {(comparison.IsContinuousFeasible ? "#4CAF50" : "#f44336")};"">
+    <h4>Вывод и рекомендация</h4>
+    <p><strong>{(comparison.IsContinuousFeasible ? "✓ МОЖНО использовать непрерывный прогон" : "✗ НЕЛЬЗЯ использовать непрерывный прогон")}</strong></p>
+    <p class=""muted"">{comparison.Recommendation}</p>
+    <p class=""muted"">Критерий: разница между средними значениями 15 прогонов и одного длинного прогона должна быть ≤ 5%</p>
+  </div>
+</div>";
     }
 
     private static string GenerateTask6Html(Lab2Results r)
-    {
-        if (r.SensitivityResults == null || r.SensitivityResults.Count == 0)
-            return "";
+{
+    if (r.SensitivityResults == null || r.SensitivityResults.Count == 0)
+        return "";
 
-        var conclusionSys = $"Наиболее чувствительный параметр: {r.MostSensitiveParam ?? "—"}. Диапазон изменения среднего времени: {r.SensitivityRange:F3} мин.";
+    var conclusionSys = $"Наиболее чувствительный параметр: {r.MostSensitiveParam ?? "—"}. Диапазон изменения среднего времени: {r.SensitivityRange:F3} мин.";
 
-        return $@"
+    return $@"
 <div class=""chart-container"">
-  <h3><span class=""task-number"">6</span> Чустствительность откликов</h3>
+  <h3><span class=""task-number"">6</span> Чувствительность откликов</h3>
   <div style=""display:grid;grid-template-columns:1fr 1fr;gap:12px;"">
     <div>
       <h4>Время в системе по вариациям параметров</h4>
@@ -955,15 +1134,45 @@ public static class Lab2ReportGenerator
       <canvas id=""sensitivityUtilChart""></canvas>
     </div>
   </div>
+  
+  <div style=""margin-top:20px;"">
+    <h4>Сравнение чувствительности параметров</h4>
+    <div style=""display:grid;grid-template-columns:1fr 1fr;gap:12px;"">
+      <div>
+        <h5>Диапазон изменения времени в системе</h5>
+        <canvas id=""sensitivityRangeSysChart""></canvas>
+      </div>
+      <div>
+        <h5>Диапазон изменения загрузки касс</h5>
+        <canvas id=""sensitivityRangeUtilChart""></canvas>
+      </div>
+    </div>
+  </div>
+  
+  <div style=""margin-top:20px;"">
+    <h4>Нормализованная чувствительность</h4>
+    <div style=""display:grid;grid-template-columns:1fr 1fr;gap:12px;"">
+      <div>
+        <h5>Относительное влияние на время</h5>
+        <canvas id=""normalizedSensitivitySysChart""></canvas>
+      </div>
+      <div>
+        <h5>Относительное влияние на загрузку</h5>
+        <canvas id=""normalizedSensitivityUtilChart""></canvas>
+      </div>
+    </div>
+  </div>
+  
   <div style=""margin-top:12px"">
     <h4>Итог</h4>
     <div class=""chart-stats"">
       <div>{conclusionSys}</div>
       <div class=""muted"">Рекомендация: для параметров с большим диапазоном изменения требуется более точная их настройка</div>
+      <div class=""muted"">Примечание: Нормализованная чувствительность показывает влияние на 1 единицу изменения параметра</div>
     </div>
   </div>
 </div>";
-    }
+}
 
     // ---------------- создание скрипта (встраивание данных) ----------------
     private static string GenerateChartCreationScript(Lab2Results r)
@@ -985,6 +1194,7 @@ public static class Lab2ReportGenerator
         {
             var sysCiData = new
             {
+                runValues = r.SystemTimesForCI,
                 mean = r.SystemTimeCI.mean,
                 lower = r.SystemTimeCI.lower,
                 upper = r.SystemTimeCI.upper,
@@ -993,6 +1203,7 @@ public static class Lab2ReportGenerator
         
             var utilCiData = new
             {
+                runValues = r.CheckoutUtilsForCI.Select(x => x * 100).ToList(),
                 mean = r.UtilizationCI.mean * 100,
                 lower = r.UtilizationCI.lower * 100,
                 upper = r.UtilizationCI.upper * 100,
@@ -1001,9 +1212,18 @@ public static class Lab2ReportGenerator
         
             var sysCiJson = JsonSerializer.Serialize(sysCiData, JsOptions);
             var utilCiJson = JsonSerializer.Serialize(utilCiData, JsOptions);
+        
+            // Создаем данные для сводного графика
+            var ciSummaryData = new[]
+            {
+                new { parameter = "Время в системе", mean = r.SystemTimeCI.mean, lower = r.SystemTimeCI.lower, upper = r.SystemTimeCI.upper },
+                new { parameter = "Загрузка касс", mean = r.UtilizationCI.mean * 100, lower = r.UtilizationCI.lower * 100, upper = r.UtilizationCI.upper * 100 }
+            };
+            var ciSummaryJson = JsonSerializer.Serialize(ciSummaryData, JsOptions);
 
-            sb.AppendLine($"createCIChart('ciSysChart', {sysCiJson}, 'Время в системе (мин)', '#4A90E2');");
-            sb.AppendLine($"createCIChart('ciUtilChart', {utilCiJson}, 'Загрузка касс (%)', '#50E3C2');");
+            sb.AppendLine($"createCIRunChart('ciSysChart', {sysCiJson}, 'Время в системе (мин)', '#4A90E2');");
+            sb.AppendLine($"createCIRunChart('ciUtilChart', {utilCiJson}, 'Загрузка касс (%)', '#50E3C2');");
+            sb.AppendLine($"createCISummaryChart('ciSummaryChart', {ciSummaryJson});");
         }
 
         // Task3 accuracy
@@ -1023,19 +1243,40 @@ public static class Lab2ReportGenerator
                 return new { time = mid, value = seg.MeanTime };
             }).ToList();
             var ptsJson = JsonSerializer.Serialize(pts, JsOptions);
-            sb.AppendLine($"createTimeSeriesChart('transientSeriesChart', {ptsJson}, 'Время в системе (мин)');");
+        
+            // Вычисляем среднее значение всех точек
+            double avgValue = r.TransientResults.Average(seg => seg.MeanTime);
+            sb.AppendLine($"createTimeSeriesChart('transientSeriesChart', {ptsJson}, 'Время в системе (мин)', {avgValue.ToString(CultureInfo.InvariantCulture)});");
         }
 
         // Task5 ACF
-        if (r.Autocorrelations != null && r.Autocorrelations.Length > 0)
+        if (r.ContinuousComparison != null)
         {
-            var acfData = new List<object>();
-            for (int i = 0; i < r.Autocorrelations.Length; i++)
+            var comparison = r.ContinuousComparison;
+            
+            var sysComparisonData = new
             {
-                acfData.Add(new { lag = i + 1, value = r.Autocorrelations[i] });
-            }
-            var acfJson = JsonSerializer.Serialize(acfData, JsOptions);
-            sb.AppendLine($"createACFChart('acfChart', {acfJson});");
+                shortRuns = comparison.SystemTimesShort,
+                longRun = comparison.LongRunSystemTime,
+                shortMean = comparison.ShortRunMeanSystemTime,
+                shortStd = comparison.ShortRunStdSystemTime,
+                diffPercent = comparison.SystemTimeDifferencePercent
+            };
+            
+            var utilComparisonData = new
+            {
+                shortRuns = comparison.CheckoutUtilsShort?.Select(x => x * 100).ToList(),
+                longRun = comparison.LongRunCheckoutUtil * 100,
+                shortMean = comparison.ShortRunMeanUtilization * 100,
+                shortStd = comparison.ShortRunStdUtilization * 100,
+                diffPercent = comparison.UtilizationDifferencePercent
+            };
+            
+            var sysJson = JsonSerializer.Serialize(sysComparisonData, JsOptions);
+            var utilJson = JsonSerializer.Serialize(utilComparisonData, JsOptions);
+
+            sb.AppendLine($"createContinuousComparisonChart('continuousSysChart', {sysJson}, 'Время в системе (мин)', '#4A90E2');");
+            sb.AppendLine($"createContinuousComparisonChart('continuousUtilChart', {utilJson}, 'Загрузка касс (%)', '#50E3C2');");
         }
 
         // Task6 sensitivity
@@ -1044,6 +1285,12 @@ public static class Lab2ReportGenerator
             var sensJson = JsonSerializer.Serialize(r.SensitivityResults, JsOptions);
             sb.AppendLine($"createSensitivityChart('sensitivitySysChart', {sensJson}, 'system');");
             sb.AppendLine($"createSensitivityChart('sensitivityUtilChart', {sensJson}, 'util');");
+        
+            // Добавляем новые гистограммы
+            sb.AppendLine($"createSensitivityRangeChart('sensitivityRangeSysChart', {sensJson}, 'system');");
+            sb.AppendLine($"createSensitivityRangeChart('sensitivityRangeUtilChart', {sensJson}, 'util');");
+            sb.AppendLine($"createNormalizedSensitivityChart('normalizedSensitivitySysChart', {sensJson}, 'system');");
+            sb.AppendLine($"createNormalizedSensitivityChart('normalizedSensitivityUtilChart', {sensJson}, 'util');");
         }
 
         return sb.ToString();
@@ -1084,9 +1331,24 @@ public static class Lab2ReportGenerator
                 labels.push(mid.toFixed(2));
             }
             
-            // Find max frequency for chi-square line positioning
-            const maxFreq = Math.max(...hist);
-            const chiLineY = maxFreq * 0.9; // Position at 90% of max height
+            // Рассчитываем высоту для линии хи-квадрата (средняя частота)
+            const avgFreq = hist.reduce((a, b) => a + b, 0) / bins;
+            const chiLineY = avgFreq * 1.5; // Позиция выше средней частоты
+            
+            // Рассчитываем теоретические частоты для нормального распределения
+            const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+            const std = Math.sqrt(arr.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / arr.length);
+            
+            const theoreticalFreqs = [];
+            for (let i = 0; i < bins; i++) {
+                const binStart = min + i * binW;
+                const binEnd = binStart + binW;
+                // Вероятность попадания в бинормальное распределение
+                const zStart = (binStart - mean) / std;
+                const zEnd = (binEnd - mean) / std;
+                const prob = normalCDF(zEnd) - normalCDF(zStart);
+                theoreticalFreqs.push(prob * arr.length);
+            }
             
             new Chart(canvas, {
                 type: 'bar',
@@ -1099,6 +1361,16 @@ public static class Lab2ReportGenerator
                             backgroundColor: color+'88', 
                             borderColor: color, 
                             borderWidth: 1 
+                        },
+                        {
+                            label: 'Теоретическое нормальное распределение',
+                            data: theoreticalFreqs,
+                            type: 'line',
+                            borderColor: '#7ED321',
+                            borderWidth: 2,
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0.3
                         }
                     ]
                 },
@@ -1122,72 +1394,151 @@ public static class Lab2ReportGenerator
                     plugins: { 
                         legend: { 
                             position: 'top' 
-                        },
-                        annotation: {
-                            annotations: {
-                                chiLine: {
-                                    type: 'line',
-                                    yMin: chiLineY,
-                                    yMax: chiLineY,
-                                    borderColor: '#D0021B',
-                                    borderWidth: 2,
-                                    label: {
-                                        display: true,
-                                        content: 'χ² = ' + chi2.toFixed(2) + ' (df=' + df + ')',
-                                        position: 'end',
-                                        backgroundColor: '#D0021B',
-                                        color: 'white',
-                                        padding: 4
-                                    }
-                                }
-                            }
                         }
                     }
-                }
+                },
+                plugins: [{
+                    id: 'chiSquareLine',
+                    afterDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const yScale = chart.scales.y;
+                        
+                        // Рисуем горизонтальную линию хи-квадрата
+                        const chiLineYPos = yScale.getPixelForValue(chiLineY);
+                        
+                        ctx.save();
+                        ctx.strokeStyle = '#D0021B';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([5, 5]);
+                        ctx.beginPath();
+                        ctx.moveTo(chart.chartArea.left, chiLineYPos);
+                        ctx.lineTo(chart.chartArea.right, chiLineYPos);
+                        ctx.stroke();
+                        
+                        // Добавляем подпись
+                        ctx.fillStyle = '#D0021B';
+                        ctx.font = 'bold 12px sans-serif';
+                        ctx.textAlign = 'right';
+                        ctx.fillText('χ² = ' + chi2.toFixed(2) + ' (df=' + df + ')', 
+                                    chart.chartArea.right - 10, chiLineYPos - 5);
+                        ctx.restore();
+                    }
+                }]
             });
+            
+            // Вспомогательная функция для CDF нормального распределения
+            function normalCDF(z) {
+                const t = 1 / (1 + 0.2316419 * Math.abs(z));
+                const d = 0.3989423 * Math.exp(-z * z / 2);
+                let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+                if (z > 0) prob = 1 - prob;
+                return prob;
+            }
         } catch(e){ console.error('createNormalityChart', e); }
     }
 
-    // CI chart: два столбца - среднее значение и диапазон CI с подписью границ
-    function createCIChart(canvasId, ciData, label, color) {
+    // CI chart: показывает значения по прогонам и доверительный интервал
+    function createCIRunChart(canvasId, ciData, label, color) {
         try {
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
             
-            const ctx = canvas.getContext('2d');
+            const runValues = ciData.runValues || [];
+            const labels = runValues.map((_, i) => 'Прогон ' + (i + 1));
             
             new Chart(canvas, {
-                type: 'bar',
+                type: 'scatter',
                 data: {
-                    labels: ['Среднее значение', 'Диапазон CI'],
-                    datasets: [{ 
-                        label: label, 
-                        data: [ciData.mean, ciData.upper - ciData.lower], 
-                        backgroundColor: [color+'CC', '#F5A623CC'], 
-                        borderColor: [color, '#F5A623'],
-                        borderWidth: 1
-                    }]
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Значения прогонов',
+                            data: runValues.map((value, i) => ({ x: i + 1, y: value })),
+                            backgroundColor: color+'99',
+                            borderColor: color,
+                            borderWidth: 1,
+                            pointRadius: 5,
+                            pointHoverRadius: 7
+                        },
+                        {
+                            label: 'Среднее значение',
+                            data: [{ x: 1, y: ciData.mean }, { x: runValues.length, y: ciData.mean }],
+                            type: 'line',
+                            borderColor: '#D0021B',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        },
+                        {
+                            label: 'Верхняя граница CI',
+                            data: [{ x: 1, y: ciData.upper }, { x: runValues.length, y: ciData.upper }],
+                            type: 'line',
+                            borderColor: '#F5A623',
+                            borderWidth: 1.5,
+                            borderDash: [3, 3],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        },
+                        {
+                            label: 'Нижняя граница CI',
+                            data: [{ x: 1, y: ciData.lower }, { x: runValues.length, y: ciData.lower }],
+                            type: 'line',
+                            borderColor: '#F5A623',
+                            borderWidth: 1.5,
+                            borderDash: [3, 3],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        }
+                    ]
                 },
                 options: {
                     responsive: true,
                     plugins: {
-                        legend: { display: false },
+                        legend: { 
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'line'
+                            }
+                        },
                         tooltip: {
                             callbacks: {
                                 label: function(context) {
-                                    if (context.dataIndex === 0) {
-                                        return 'Mean: ' + ciData.mean.toFixed(3) + (label.includes('%') ? '%' : ' мин');
+                                    if (context.datasetIndex === 0) {
+                                        return 'Прогон ' + context.parsed.x + ': ' + context.parsed.y.toFixed(3) + 
+                                               (label.includes('%') ? '%' : ' мин');
+                                    } else if (context.datasetIndex === 1) {
+                                        return 'Среднее: ' + ciData.mean.toFixed(3) + (label.includes('%') ? '%' : ' мин');
+                                    } else if (context.datasetIndex === 2) {
+                                        return 'Верхняя граница CI: ' + ciData.upper.toFixed(3) + (label.includes('%') ? '%' : ' мин');
                                     } else {
-                                        return 'Диапазон CI: ' + (ciData.upper - ciData.lower).toFixed(3) + (label.includes('%') ? '%' : ' мин') + 
-                                               ' (от ' + ciData.lower.toFixed(2) + ' до ' + ciData.upper.toFixed(2) + ')';
+                                        return 'Нижняя граница CI: ' + ciData.lower.toFixed(3) + (label.includes('%') ? '%' : ' мин');
                                     }
                                 }
                             }
                         }
                     },
                     scales: { 
+                        x: {
+                            type: 'linear',
+                            min: 0.5,
+                            max: runValues.length + 0.5,
+                            title: {
+                                display: true,
+                                text: 'Номер прогона'
+                            },
+                            ticks: {
+                                stepSize: 1,
+                                callback: function(value) {
+                                    return value >= 1 && value <= runValues.length ? 'Прогон ' + Math.round(value) : '';
+                                }
+                            }
+                        },
                         y: { 
-                            beginAtZero: true,
                             title: {
                                 display: true,
                                 text: label
@@ -1201,52 +1552,129 @@ public static class Lab2ReportGenerator
                     }
                 },
                 plugins: [{
-                    id: 'ciRangeLabels',
+                    id: 'ciArea',
                     afterDraw: function(chart) {
-                        if (chart.data.datasets[0].data[1] > 0) {
-                            const meta = chart.getDatasetMeta(0);
-                            const bar = meta.data[1];
-                            if (!bar) return;
-                            
+                        if (ciData.lower !== undefined && ciData.upper !== undefined) {
                             const ctx = chart.ctx;
+                            const xScale = chart.scales.x;
                             const yScale = chart.scales.y;
                             
-                            // Позиция для подписей
-                            const x = bar.x;
-                            const yTop = yScale.getPixelForValue(ciData.upper);
-                            const yBottom = yScale.getPixelForValue(ciData.lower);
+                            const yLower = yScale.getPixelForValue(ciData.lower);
+                            const yUpper = yScale.getPixelForValue(ciData.upper);
+                            const xLeft = xScale.getPixelForValue(0.5);
+                            const xRight = xScale.getPixelForValue(runValues.length + 0.5);
                             
                             ctx.save();
-                            ctx.fillStyle = '#333';
-                            ctx.font = '12px sans-serif';
-                            ctx.textAlign = 'center';
+                            ctx.fillStyle = '#F5A62322';
+                            ctx.fillRect(xLeft, yUpper, xRight - xLeft, yLower - yUpper);
                             
-                            // Подпись верхней границы
-                            ctx.fillText(ciData.upper.toFixed(2), x, yTop - 5);
-                            // Подпись нижней границы
-                            ctx.fillText(ciData.lower.toFixed(2), x, yBottom + 15);
-                            
-                            // Стрелка вверх
-                            ctx.beginPath();
-                            ctx.moveTo(x - 5, yTop + 5);
-                            ctx.lineTo(x, yTop);
-                            ctx.lineTo(x + 5, yTop + 5);
-                            ctx.strokeStyle = '#333';
-                            ctx.stroke();
-                            
-                            // Стрелка вниз
-                            ctx.beginPath();
-                            ctx.moveTo(x - 5, yBottom - 5);
-                            ctx.lineTo(x, yBottom);
-                            ctx.lineTo(x + 5, yBottom - 5);
-                            ctx.stroke();
-                            
+                            // Подписи границ
+                            ctx.fillStyle = '#F5A623';
+                            ctx.font = '11px sans-serif';
+                            ctx.textAlign = 'left';
+                            ctx.fillText('CI: ' + ciData.lower.toFixed(2) + ' - ' + ciData.upper.toFixed(2), 
+                                        xLeft + 10, (yLower + yUpper) / 2);
                             ctx.restore();
                         }
                     }
                 }]
             });
-        } catch(e){ console.error('createCIChart', e); }
+        } catch(e){ console.error('createCIRunChart', e); }
+    }
+
+    // Сводный график доверительных интервалов
+    function createCISummaryChart(canvasId, summaryData) {
+        try {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            
+            const labels = summaryData.map(item => item.parameter);
+            const means = summaryData.map(item => item.mean);
+            const lowers = summaryData.map(item => item.lower);
+            const uppers = summaryData.map(item => item.upper);
+            
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Среднее значение',
+                            data: means,
+                            backgroundColor: ['#4A90E2CC', '#50E3C2CC'],
+                            borderColor: ['#4A90E2', '#50E3C2'],
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    return [
+                                        'Среднее: ' + means[index].toFixed(3) + (index === 1 ? '%' : ' мин'),
+                                        'Доверительный интервал: [' + lowers[index].toFixed(3) + ', ' + uppers[index].toFixed(3) + ']' + (index === 1 ? '%' : '')
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: { 
+                        y: { 
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Значение'
+                            }
+                        } 
+                    }
+                },
+                plugins: [{
+                    id: 'ciErrorBars',
+                    afterDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const meta = chart.getDatasetMeta(0);
+                        
+                        ctx.save();
+                        ctx.strokeStyle = '#333';
+                        ctx.lineWidth = 2;
+                        
+                        meta.data.forEach((bar, index) => {
+                            const x = bar.x;
+                            const yUpper = chart.scales.y.getPixelForValue(uppers[index]);
+                            const yLower = chart.scales.y.getPixelForValue(lowers[index]);
+                            
+                            // Вертикальная линия
+                            ctx.beginPath();
+                            ctx.moveTo(x, yUpper);
+                            ctx.lineTo(x, yLower);
+                            ctx.stroke();
+                            
+                            // Горизонтальные черточки
+                            ctx.beginPath();
+                            ctx.moveTo(x - 6, yUpper);
+                            ctx.lineTo(x + 6, yUpper);
+                            ctx.moveTo(x - 6, yLower);
+                            ctx.lineTo(x + 6, yLower);
+                            ctx.stroke();
+                            
+                            // Подпись диапазона
+                            ctx.fillStyle = '#333';
+                            ctx.font = '10px sans-serif';
+                            ctx.textAlign = 'center';
+                            const range = (uppers[index] - lowers[index]).toFixed(2);
+                            ctx.fillText('±' + (range/2).toFixed(2), x, yLower + 15);
+                        });
+                        
+                        ctx.restore();
+                    }
+                }]
+            });
+        } catch(e){ console.error('createCISummaryChart', e); }
     }
 
     // Accuracy chart
@@ -1313,7 +1741,7 @@ public static class Lab2ReportGenerator
     }
 
     // Time series chart
-    function createTimeSeriesChart(canvasId, series, label) {
+    function createTimeSeriesChart(canvasId, series, label, averageValue) {
         try {
             const arr = ensureArray(series);
             const canvas = document.getElementById(canvasId);
@@ -1324,17 +1752,39 @@ public static class Lab2ReportGenerator
             } else {
                 points = arr.map((v,i) => ({ x: i, y: v }));
             }
+            
+            // Создаем данные для средней линии
+            const minX = Math.min(...points.map(p => p.x));
+            const maxX = Math.max(...points.map(p => p.x));
+            const avgLinePoints = [
+                { x: minX, y: averageValue },
+                { x: maxX, y: averageValue }
+            ];
+            
             new Chart(canvas, {
                 type: 'scatter',
                 data: { 
-                    datasets: [{
-                        label: label || 'Series', 
-                        data: points, 
-                        borderColor: '#2c5282',
-                        backgroundColor: '#2c5282',
-                        pointRadius: 4,
-                        fill: false
-                    }]
+                    datasets: [
+                        {
+                            label: label || 'Временной ряд', 
+                            data: points, 
+                            borderColor: '#2c5282',
+                            backgroundColor: '#2c5282',
+                            pointRadius: 4,
+                            fill: false
+                        },
+                        {
+                            label: 'Среднее значение',
+                            data: avgLinePoints,
+                            type: 'line',
+                            borderColor: '#D0021B',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        }
+                    ]
                 },
                 options: { 
                     responsive: true, 
@@ -1359,88 +1809,218 @@ public static class Lab2ReportGenerator
                             position: 'top' 
                         } 
                     } 
-                }
+                },
+                plugins: [{
+                    id: 'averageLabel',
+                    afterDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const yScale = chart.scales.y;
+                        const avgLineY = yScale.getPixelForValue(averageValue);
+                        
+                        ctx.save();
+                        ctx.fillStyle = '#D0021B';
+                        ctx.font = 'bold 12px sans-serif';
+                        ctx.textAlign = 'left';
+                        ctx.fillText('Среднее: ' + averageValue.toFixed(2), 
+                                    chart.chartArea.left + 10, avgLineY - 10);
+                        ctx.restore();
+                    }
+                }]
             });
         } catch(e){ console.error('createTimeSeriesChart', e); }
     }
 
-    // ACF chart
-    function createACFChart(canvasId, acfArray) {
+    // Comparison chart: 15 runs vs 1 long run
+    function createContinuousComparisonChart(canvasId, comparisonData, label, color) {
         try {
-            const arr = ensureArray(acfArray);
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
-            const labels = arr.map(item => 'Lag ' + item.lag);
-            const values = arr.map(item => item.value);
+            
+            const shortRuns = comparisonData.shortRuns || [];
+            const labels = shortRuns.map((_, i) => 'Прогон ' + (i + 1));
+            
             new Chart(canvas, {
-                type: 'bar',
-                data: { 
-                    labels: labels, 
-                    datasets: [{
-                        label: 'ACF', 
-                        data: values, 
-                        backgroundColor: values.map(v => Math.abs(v) < 0.1 ? '#7ED321' : '#D0021B') 
-                    }]
+                type: 'scatter',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '15 коротких прогонов',
+                            data: shortRuns.map((value, i) => ({ x: i + 1, y: value })),
+                            backgroundColor: color+'99',
+                            borderColor: color,
+                            borderWidth: 1,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        },
+                        {
+                            label: 'Среднее 15 прогонов',
+                            data: [
+                                { x: 0.5, y: comparisonData.shortMean },
+                                { x: shortRuns.length + 0.5, y: comparisonData.shortMean }
+                            ],
+                            type: 'line',
+                            borderColor: color,
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        },
+                        {
+                            label: 'Один длинный прогон',
+                            data: [
+                                { x: 0.5, y: comparisonData.longRun },
+                                { x: shortRuns.length + 0.5, y: comparisonData.longRun }
+                            ],
+                            type: 'line',
+                            borderColor: '#D0021B',
+                            borderWidth: 3,
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0
+                        }
+                    ]
                 },
-                options: { 
-                    responsive: true, 
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { 
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.datasetIndex === 0) {
+                                        return 'Прогон ' + context.parsed.x + ': ' + context.parsed.y.toFixed(2) + 
+                                               (label.includes('%') ? '%' : ' мин');
+                                    } else if (context.datasetIndex === 1) {
+                                        return 'Среднее 15 прогонов: ' + comparisonData.shortMean.toFixed(2) + 
+                                               (label.includes('%') ? '%' : ' мин') + ' ± ' + comparisonData.shortStd.toFixed(2);
+                                    } else {
+                                        return 'Длинный прогон: ' + comparisonData.longRun.toFixed(2) + 
+                                               (label.includes('%') ? '%' : ' мин');
+                                    }
+                                }
+                            }
+                        }
+                    },
                     scales: { 
-                        y: { 
-                            min: -1, 
-                            max: 1, 
+                        x: {
+                            type: 'linear',
+                            min: 0,
+                            max: shortRuns.length + 1,
                             title: {
                                 display: true,
-                                text: 'ACF'
-                            } 
+                                text: 'Прогоны'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    if (value === 0) return '';
+                                    if (value === shortRuns.length + 1) return '';
+                                    if (value >= 1 && value <= shortRuns.length) {
+                                        return Math.round(value);
+                                    }
+                                    return '';
+                                }
+                            }
+                        },
+                        y: { 
+                            title: {
+                                display: true,
+                                text: label
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(1) + (label.includes('%') ? '%' : '');
+                                }
+                            }
                         } 
-                    }, 
-                    plugins: { 
-                        legend: { 
-                            display: false 
-                        }
-                    } 
-                }
+                    }
+                },
+                plugins: [{
+                    id: 'comparisonAnnotations',
+                    afterDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const xScale = chart.scales.x;
+                        const yScale = chart.scales.y;
+                        
+                        // Линия +- стандартного отклонения для коротких прогонов
+                        const yUpperStd = yScale.getPixelForValue(comparisonData.shortMean + comparisonData.shortStd);
+                        const yLowerStd = yScale.getPixelForValue(comparisonData.shortMean - comparisonData.shortStd);
+                        const xLeft = xScale.getPixelForValue(0.5);
+                        const xRight = xScale.getPixelForValue(shortRuns.length + 0.5);
+                        
+                        ctx.save();
+                        
+                        // Зона стандартного отклонения
+                        ctx.fillStyle = color + '22';
+                        ctx.fillRect(xLeft, yUpperStd, xRight - xLeft, yLowerStd - yUpperStd);
+                        
+                        // Подпись разницы в процентах
+                        ctx.fillStyle = comparisonData.diffPercent <= 5 ? '#4CAF50' : '#f44336';
+                        ctx.font = 'bold 12px sans-serif';
+                        ctx.textAlign = 'right';
+                        const diffText = 'Разница: ' + comparisonData.diffPercent.toFixed(1) + '%';
+                        ctx.fillText(diffText, xRight - 10, yScale.getPixelForValue(comparisonData.longRun) - 10);
+                        
+                        // Добавляем иконку ✓ или ✗
+                        const icon = comparisonData.diffPercent <= 5 ? '✓' : '✗';
+                        ctx.fillText(icon, xRight - 10, yScale.getPixelForValue(comparisonData.longRun) - 25);
+                        
+                        ctx.restore();
+                    }
+                }]
             });
-        } catch(e){ console.error('createACFChart', e); }
+        } catch(e){ console.error('createContinuousComparisonChart', e); }
     }
 
-    // Sensitivity chart
+    // Sensitivity chart (основной график)
     function createSensitivityChart(canvasId, sensArray, mode) {
         try {
             const arr = ensureArray(sensArray);
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
-            // group by parameter name
+            
+            // Группируем по параметрам
             const groups = {};
-            arr.forEach(it => {
-                const p = it.parameter || 'param';
-                const v = it.value || it.val || 0;
-                if (!groups[p]) groups[p] = [];
-                groups[p].push({ 
-                    value: v, 
-                    meanSystem: it.meanSystemTime || 0, 
-                    meanUtil: it.meanUtilization || 0 
-                });
+            arr.forEach(item => {
+                const param = item.parameter || 'param';
+                const value = item.value || item.val || 0;
+                if (!groups[param]) groups[param] = [];
+                
+                if (mode === 'system') {
+                    groups[param].push({ x: value, y: item.meanSystemTime || 0 });
+                } else {
+                    groups[param].push({ x: value, y: (item.meanUtilization || 0) * 100 }); // В процентах
+                }
             });
+            
             const datasets = [];
-            const palette = ['#4A90E2','#50E3C2','#F5A623','#D0021B','#7ED321','#3182CE','#8B5CF6'];
-            let idx=0;
+            const palette = ['#4A90E2', '#50E3C2', '#F5A623', '#D0021B', '#7ED321', '#3182CE', '#8B5CF6'];
+            let idx = 0;
+            
             for (const key in groups) {
-                const sorted = groups[key].sort((a,b) => a.value - b.value);
-                const data = sorted.map(x => ({
-                    x: x.value,
-                    y: mode === 'util' ? x.meanUtil * 100 : x.meanSystem
-                }));
+                const points = groups[key].sort((a, b) => a.x - b.x);
+                const data = points.map(p => ({ x: p.x, y: p.y }));
+                
                 datasets.push({ 
                     label: key, 
                     data: data, 
                     borderColor: palette[idx % palette.length], 
-                    backgroundColor: palette[idx % palette.length]+'44',
+                    backgroundColor: palette[idx % palette.length] + '44',
                     fill: false,
-                    tension: 0.2 
+                    tension: 0.2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
                 });
                 idx++;
             }
+            
             new Chart(canvas, { 
                 type: 'line', 
                 data: { datasets: datasets }, 
@@ -1462,13 +2042,290 @@ public static class Lab2ReportGenerator
                         y: { 
                             title: {
                                 display: true,
-                                text: mode==='util' ? 'Загрузка (%)' : 'Время (мин)'
+                                text: mode === 'util' ? 'Загрузка (%)' : 'Время (мин)'
                             } 
                         } 
                     } 
                 } 
             });
         } catch(e){ console.error('createSensitivityChart', e); }
+    }
+
+    // Sensitivity range comparison chart (гистограмма диапазонов)
+    function createSensitivityRangeChart(canvasId, sensArray, mode) {
+        try {
+            const arr = ensureArray(sensArray);
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            
+            // Группируем по параметрам
+            const paramData = {};
+            arr.forEach(item => {
+                const param = item.parameter || 'param';
+                if (!paramData[param]) {
+                    paramData[param] = {
+                        values: [],
+                        systemTimes: [],
+                        utilizations: []
+                    };
+                }
+                paramData[param].values.push(item.value || 0);
+                paramData[param].systemTimes.push(item.meanSystemTime || 0);
+                paramData[param].utilizations.push(item.meanUtilization || 0);
+            });
+            
+            // Рассчитываем диапазоны для каждого параметра
+            const params = Object.keys(paramData);
+            const ranges = [];
+            const minValues = [];
+            const maxValues = [];
+            
+            params.forEach(param => {
+                const data = paramData[param];
+                if (mode === 'system') {
+                    const times = data.systemTimes;
+                    if (times.length > 0) {
+                        const min = Math.min(...times);
+                        const max = Math.max(...times);
+                        ranges.push(max - min);
+                        minValues.push(min);
+                        maxValues.push(max);
+                    } else {
+                        ranges.push(0);
+                        minValues.push(0);
+                        maxValues.push(0);
+                    }
+                } else {
+                    const utils = data.utilizations;
+                    if (utils.length > 0) {
+                        const min = Math.min(...utils);
+                        const max = Math.max(...utils);
+                        ranges.push((max - min) * 100); // В процентах
+                        minValues.push(min * 100);
+                        maxValues.push(max * 100);
+                    } else {
+                        ranges.push(0);
+                        minValues.push(0);
+                        maxValues.push(0);
+                    }
+                }
+            });
+            
+            // Сортируем по убыванию диапазона
+            const sortedIndices = ranges.map((_, i) => i)
+                .sort((a, b) => ranges[b] - ranges[a]);
+            
+            const sortedParams = sortedIndices.map(i => params[i]);
+            const sortedRanges = sortedIndices.map(i => ranges[i]);
+            const sortedMin = sortedIndices.map(i => minValues[i]);
+            const sortedMax = sortedIndices.map(i => maxValues[i]);
+            
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: sortedParams,
+                    datasets: [{
+                        label: mode === 'system' ? 'Диапазон изменения времени (мин)' : 'Диапазон изменения загрузки (%)',
+                        data: sortedRanges,
+                        backgroundColor: sortedRanges.map((range, i) => {
+                            // Градиентная окраска: чем больше диапазон, тем темнее
+                            const intensity = Math.min(range / (Math.max(...sortedRanges) || 1), 1);
+                            return mode === 'system' 
+                                ? `rgba(74, 144, 226, ${0.3 + intensity * 0.7})`
+                                : `rgba(80, 227, 194, ${0.3 + intensity * 0.7})`;
+                        }),
+                        borderColor: mode === 'system' ? '#4A90E2' : '#50E3C2',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    const unit = mode === 'system' ? ' мин' : '%';
+                                    return [
+                                        `Диапазон: ${sortedRanges[index].toFixed(2)}${unit}`,
+                                        `Минимум: ${sortedMin[index].toFixed(2)}${unit}`,
+                                        `Максимум: ${sortedMax[index].toFixed(2)}${unit}`,
+                                        `Отношение: ${(sortedMax[index] / (sortedMin[index] || 1)).toFixed(2)}:1`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: mode === 'system' ? 'Диапазон (мин)' : 'Диапазон (%)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Параметры'
+                            }
+                        }
+                    }
+                }
+            });
+        } catch(e){ console.error('createSensitivityRangeChart', e); }
+    }
+
+    // Normalized sensitivity chart (нормализованная чувствительность)
+    function createNormalizedSensitivityChart(canvasId, sensArray, mode) {
+        try {
+            const arr = ensureArray(sensArray);
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            
+            // Группируем по параметрам
+            const paramData = {};
+            arr.forEach(item => {
+                const param = item.parameter || 'param';
+                if (!paramData[param]) {
+                    paramData[param] = {
+                        values: [],
+                        systemTimes: [],
+                        utilizations: []
+                    };
+                }
+                paramData[param].values.push(item.value || 0);
+                paramData[param].systemTimes.push(item.meanSystemTime || 0);
+                paramData[param].utilizations.push(item.meanUtilization || 0);
+            });
+            
+            // Рассчитываем нормализованную чувствительность
+            const params = Object.keys(paramData);
+            const sensitivities = [];
+            const descriptions = [];
+            
+            params.forEach(param => {
+                const data = paramData[param];
+                if (data.values.length >= 2 && data.systemTimes.length >= 2) {
+                    // Сортируем по значению параметра
+                    const sorted = data.values
+                        .map((val, i) => ({
+                            value: val,
+                            systemTime: data.systemTimes[i],
+                            utilization: data.utilizations[i]
+                        }))
+                        .sort((a, b) => a.value - b.value);
+                    
+                    if (sorted.length > 1) {
+                        const first = sorted[0];
+                        const last = sorted[sorted.length - 1];
+                        const deltaParam = last.value - first.value;
+                        
+                        if (deltaParam > 0) {
+                            if (mode === 'system') {
+                                const deltaResponse = last.systemTime - first.systemTime;
+                                const sensitivity = deltaResponse / deltaParam;
+                                sensitivities.push(sensitivity);
+                                descriptions.push(`${sensitivity.toFixed(3)} мин/ед.параметра`);
+                            } else {
+                                const deltaResponse = (last.utilization - first.utilization) * 100; // В процентах
+                                const sensitivity = deltaResponse / deltaParam;
+                                sensitivities.push(sensitivity);
+                                descriptions.push(`${sensitivity.toFixed(3)}%/ед.параметра`);
+                            }
+                        } else {
+                            sensitivities.push(0);
+                            descriptions.push('Нет изменения');
+                        }
+                    } else {
+                        sensitivities.push(0);
+                        descriptions.push('Недостаточно данных');
+                    }
+                } else {
+                    sensitivities.push(0);
+                    descriptions.push('Недостаточно точек');
+                }
+            });
+            
+            // Сортируем по абсолютной чувствительности
+            const sortedIndices = sensitivities.map((_, i) => i)
+                .sort((a, b) => Math.abs(sensitivities[b]) - Math.abs(sensitivities[a]));
+            
+            const sortedParams = sortedIndices.map(i => params[i]);
+            const sortedSensitivities = sortedIndices.map(i => sensitivities[i]);
+            const sortedDescriptions = sortedIndices.map(i => descriptions[i]);
+            
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: sortedParams,
+                    datasets: [{
+                        label: mode === 'system' ? 'Чувствительность (мин/ед.парам.)' : 'Чувствительность (%/ед.парам.)',
+                        data: sortedSensitivities,
+                        backgroundColor: sortedSensitivities.map(sens => {
+                            const absSens = Math.abs(sens);
+                            const maxAbs = Math.max(...sortedSensitivities.map(Math.abs)) || 1;
+                            const intensity = absSens / maxAbs;
+                            
+                            if (sens > 0) {
+                                // Положительная чувствительность (зеленый)
+                                return mode === 'system' 
+                                    ? `rgba(46, 204, 113, ${0.3 + intensity * 0.7})`
+                                    : `rgba(39, 174, 96, ${0.3 + intensity * 0.7})`;
+                            } else if (sens < 0) {
+                                // Отрицательная чувствительность (красный)
+                                return mode === 'system' 
+                                    ? `rgba(231, 76, 60, ${0.3 + intensity * 0.7})`
+                                    : `rgba(192, 57, 43, ${0.3 + intensity * 0.7})`;
+                            } else {
+                                // Нулевая чувствительность (серый)
+                                return '#95a5a6';
+                            }
+                        }),
+                        borderColor: sortedSensitivities.map(sens => 
+                            sens > 0 ? '#2ecc71' : sens < 0 ? '#e74c3c' : '#7f8c8d'
+                        ),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    const unit = mode === 'system' ? ' мин/ед.' : '%/ед.';
+                                    return [
+                                        `Чувствительность: ${sortedSensitivities[index].toFixed(3)}${unit}`,
+                                        `Описание: ${sortedDescriptions[index]}`,
+                                        sortedSensitivities[index] > 0 ? '↑ Увеличение параметра повышает отклик' : 
+                                        sortedSensitivities[index] < 0 ? '↓ Увеличение параметра снижает отклик' : 
+                                        '→ Параметр не влияет на отклик'
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: mode === 'system' ? 'Чувствительность (мин/ед.)' : 'Чувствительность (%/ед.)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Параметры'
+                            }
+                        }
+                    }
+                }
+            });
+        } catch(e){ console.error('createNormalizedSensitivityChart', e); }
     }
 ";
     }

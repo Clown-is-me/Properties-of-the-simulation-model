@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "EsUt+8LfU90=",
+  "dgSpecHash": "QppmnYElaok=",
   "success": true,
-  "projectFilePath": "C:\\Users\\ktylh\\OneDrive\\Рабочий стол\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj",
+  "projectFilePath": "D:\\UNIVER\\4_course\\SAIMMOD\\WholesaleStoreSimulation\\FoodStoreSimulation\\FoodStoreSimulation.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\ktylh\\.nuget\\packages\\harfbuzzsharp\\7.3.0.3\\harfbuzzsharp.7.3.0.3.nupkg.sha512",
     "C:\\Users\\ktylh\\.nuget\\packages\\harfbuzzsharp.nativeassets.linux\\7.3.0.3\\harfbuzzsharp.nativeassets.linux.7.3.0.3.nupkg.sha512",

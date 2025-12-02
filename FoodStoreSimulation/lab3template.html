@@ -1,0 +1,96 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <title>Лабораторная работа — Статистический анализ ИМ</title>
+
+    <!-- Chart.js + annotation plugin (аннотации используются для CI-штрихов и errorbar-like линий) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --accent: #50E3C2;
+            --warm: #F5A623;
+            --bg: #f7fbff;
+            --card: #fff;
+            --muted: #666;
+        }
+        body { font-family: "Segoe UI", Roboto, Arial, sans-serif; margin: 0; padding: 18px; background: var(--bg); color: #222; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: linear-gradient(90deg,var(--primary),var(--accent)); color: white; padding: 22px; border-radius: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.06); }
+        .header h1 { margin: 0; font-weight: 400; }
+        .metadata { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 12px; margin: 18px 0; }
+        .meta { background: var(--card); padding: 12px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.04); }
+        .chart-container { background: var(--card); padding: 18px; border-radius: 10px; margin-bottom: 18px; box-shadow: 0 8px 26px rgba(0,0,0,0.04); }
+        .chart-container h3 { margin-top: 0; color: var(--primary); }
+        .task-number { display:inline-block; width:34px; height:34px; border-radius:50%; background:var(--primary); color:#fff; text-align:center; line-height:34px; margin-right:10px; font-weight:700; }
+        .chart-stats { margin-top: 10px; padding: 10px; background: #f2f8ff; border-left: 4px solid var(--accent); border-radius: 6px; }
+        canvas { width:100% !important; max-height:520px; }
+        table { width:100%; border-collapse:collapse; font-size:0.95rem; }
+        th, td { padding:8px 10px; border-bottom:1px solid #eee; text-align:left; }
+        .muted { color: var(--muted); font-size:0.9rem; }
+        .conclusion { background: linear-gradient(90deg,#6ee7b7,#60a5fa); color: #073; padding:12px; border-radius:8px; margin-top: 10px; }
+        @media (max-width:800px) { .metadata { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Лабораторная работа 3</h1>
+        <div class="muted">Автоматически сгенерированный отчёт — {{AnalysisTime}}</div>
+    </div>
+
+    <div class="metadata" style="margin-top:16px;">
+        <div class="meta">
+            <strong>Параметры модели</strong>
+            <div class="muted">Длительность: {{Config.SimulationDuration}} мин</div>
+            <div class="muted">Кассы: {{Config.CheckoutCount}}, Отделы: {{Config.DepartmentCount}}</div>
+        </div>
+        <div class="meta">
+            <strong>Отклики</strong>
+            <div class="muted">1. Среднее время в системе</div>
+            <div class="muted">2. Загрузка касс</div>
+        </div>
+        <div class="meta">
+            <strong>Примечания</strong>
+            <div class="muted">Графики рендерятся при наличии данных. Ошибки логируются в консоль браузера.</div>
+        </div>
+    </div>
+
+    <!-- Здесь вставляются секции графиков -->
+    {{ALL_CHARTS}}
+
+    <div class="meta" style="margin-top:8px;">
+        <div class="muted">Отчёт сгенерирован автоматически. При проблемах проверьте в логе приложения корректность заполнения Lab2Results.</div>
+    </div>
+</div>
+
+<script>
+    // библиотека Chart.js уже подключена в head
+    Chart.defaults.font.family = "'Segoe UI', Tahoma, Arial, sans-serif";
+    Chart.defaults.color = '#223';
+    // annotation plugin registration (Chart.js v4 style)
+    if (Chart && Chart.registry && Chart.registry.getPlugin) {
+        // chartjs-plugin-annotation обычно регистрируется автоматически при подключении скрипта
+    }
+
+    // Вставляется блок функций для построения графиков
+    {{CHART_FUNCTIONS}}
+
+    // Создаём графики после загрузки DOM
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+            console.info('Запуск создания графиков...');
+            {{CHART_CREATION_SCRIPT}}
+        } catch (e) {
+            console.error('Ошибка при создании графиков:', e);
+        }
+    });
+</script>
+</body>
+</html>

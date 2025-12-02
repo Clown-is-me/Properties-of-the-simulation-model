@@ -1,0 +1,644 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <title>Лабораторная работа — Статистический анализ ИМ</title>
+
+    <!-- Chart.js + annotation plugin (аннотации используются для CI-штрихов и errorbar-like линий) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --accent: #50E3C2;
+            --warm: #F5A623;
+            --bg: #f7fbff;
+            --card: #fff;
+            --muted: #666;
+        }
+        body { font-family: "Segoe UI", Roboto, Arial, sans-serif; margin: 0; padding: 18px; background: var(--bg); color: #222; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: linear-gradient(90deg,var(--primary),var(--accent)); color: white; padding: 22px; border-radius: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.06); }
+        .header h1 { margin: 0; font-weight: 400; }
+        .metadata { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 12px; margin: 18px 0; }
+        .meta { background: var(--card); padding: 12px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.04); }
+        .chart-container { background: var(--card); padding: 18px; border-radius: 10px; margin-bottom: 18px; box-shadow: 0 8px 26px rgba(0,0,0,0.04); }
+        .chart-container h3 { margin-top: 0; color: var(--primary); }
+        .task-number { display:inline-block; width:34px; height:34px; border-radius:50%; background:var(--primary); color:#fff; text-align:center; line-height:34px; margin-right:10px; font-weight:700; }
+        .chart-stats { margin-top: 10px; padding: 10px; background: #f2f8ff; border-left: 4px solid var(--accent); border-radius: 6px; }
+        canvas { width:100% !important; max-height:520px; }
+        table { width:100%; border-collapse:collapse; font-size:0.95rem; }
+        th, td { padding:8px 10px; border-bottom:1px solid #eee; text-align:left; }
+        .muted { color: var(--muted); font-size:0.9rem; }
+        .conclusion { background: linear-gradient(90deg,#6ee7b7,#60a5fa); color: #073; padding:12px; border-radius:8px; margin-top: 10px; }
+        @media (max-width:800px) { .metadata { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Лабораторная работа 3</h1>
+        <div class="muted">Автоматически сгенерированный отчёт — 02.12.2025 13:50</div>
+    </div>
+
+    <div class="metadata" style="margin-top:16px;">
+        <div class="meta">
+            <strong>Параметры модели</strong>
+            <div class="muted">Длительность: 480 мин</div>
+            <div class="muted">Кассы: 2, Отделы: 4</div>
+        </div>
+        <div class="meta">
+            <strong>Отклики</strong>
+            <div class="muted">1. Среднее время в системе</div>
+            <div class="muted">2. Загрузка касс</div>
+        </div>
+        <div class="meta">
+            <strong>Примечания</strong>
+            <div class="muted">Графики рендерятся при наличии данных. Ошибки логируются в консоль браузера.</div>
+        </div>
+    </div>
+
+    <!-- Здесь вставляются секции графиков -->
+    
+<div class="chart-container">
+  <h3><span class="task-number">1</span> Проверка нормальности (χ² — критерий)</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div>
+      <h4>Распределение времени в системе</h4>
+      <canvas id="normalitySysChart"></canvas>
+      <div class="chart-stats">
+        <div><strong>χ²:</strong> 1,2000, <strong>df:</strong> 3, <strong>p:</strong> 0,1219</div>
+        <div><strong>Вывод:</strong> Нормальность принята</div>
+        <div class="muted">Красная линия показывает распределение χ² для данной степени свободы</div>
+      </div>
+    </div>
+    <div>
+      <h4>Распределение загрузки касс</h4>
+      <canvas id="normalityUtilChart"></canvas>
+      <div class="chart-stats">
+        <div><strong>χ²:</strong> 13,2000, <strong>df:</strong> 3, <strong>p:</strong> 0,9897</div>
+        <div><strong>Вывод:</strong> Нормальность принята</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="chart-container">
+  <h3><span class="task-number">2</span> Точечные и интервальные оценки (20 прогонов, α=0.05)</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div>
+      <h4>Время в системе</h4>
+      <canvas id="ciSysChart"></canvas>
+      <div class="chart-stats">
+        <div><strong>Mean:</strong> 11,678 мин</div>
+        <div><strong>95% CI:</strong> [11,193, 12,163]</div>
+        <div><strong>Полуширина:</strong> ±0,485 мин (4,15%)</div>
+      </div>
+    </div>
+    <div>
+      <h4>Загрузка касс</h4>
+      <canvas id="ciUtilChart"></canvas>
+      <div class="chart-stats">
+        <div><strong>Mean:</strong> 23,69%</div>
+        <div><strong>95% CI:</strong> [22,62%, 24,75%]</div>
+        <div><strong>Полуширина:</strong> ±1,07%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="chart-container">
+  <h3><span class="task-number">3</span> Зависимость точности от количества прогонов</h3>
+  <canvas id="accuracyChart"></canvas>
+  <div class="chart-stats">
+    <div><strong>Рекомендация (5%):</strong> ~15 прогонов</div>
+    <div class="muted">Пояснение: значение определено как минимальное N, где относительная погрешность (по времени в системе) ≤ 5%.</div>
+  </div>
+</div>
+
+<div class="chart-container">
+  <h3><span class="task-number">4</span> Анализ переходного периода</h3>
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;">
+    <div>
+      <h4>Временной ряд — Время в системе</h4>
+      <canvas id="transientSeriesChart"></canvas>
+      <div class="chart-stats">
+        <div class="muted">График построен по сегментам переходного периода</div>
+      </div>
+    </div>
+    <div>
+      <h4>Сегменты переходного периода</h4>
+      <table><thead><tr><th>#</th><th>Время</th><th>Mean</th><th>σ</th></tr></thead><tbody><tr><td>1</td><td>0 - 97</td><td>14,755</td><td>7,333</td></tr>
+<tr><td>2</td><td>97 - 194</td><td>10,677</td><td>6,059</td></tr>
+<tr><td>3</td><td>194 - 291</td><td>10,303</td><td>4,671</td></tr>
+<tr><td>4</td><td>291 - 387</td><td>10,150</td><td>4,552</td></tr>
+<tr><td>5</td><td>387 - 484</td><td>11,683</td><td>5,133</td></tr>
+<tr><td>6</td><td>484 - 581</td><td>9,881</td><td>4,403</td></tr>
+<tr><td>7</td><td>581 - 678</td><td>9,438</td><td>5,736</td></tr>
+<tr><td>8</td><td>678 - 775</td><td>11,352</td><td>4,549</td></tr>
+<tr><td>9</td><td>775 - 872</td><td>9,723</td><td>3,643</td></tr>
+<tr><td>10</td><td>872 - 969</td><td>11,893</td><td>4,769</td></tr>
+</tbody></table>
+    </div>
+  </div>
+</div>
+
+        <div class="chart-container">
+          <h3><span class="task-number">5</span> Автокорреляция и тест на непрерывный прогон</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+              <h4>Коэффициенты автокорреляции (lag 1..N)</h4>
+              <canvas id="acfChart"></canvas>
+            </div>
+            <div>
+              <h4>Вывод</h4>
+              <div class="chart-stats">
+                <div><strong>Можно ли ставить непрерывный прогон:</strong> Да</div>
+                <div class="muted">Пояснение: проверка основана на величинах автокорреляции и их сравнении с критическим порогом (±0.1)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+<div class="chart-container">
+  <h3><span class="task-number">6</span> Чустствительность откликов</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div>
+      <h4>Время в системе по вариациям параметров</h4>
+      <canvas id="sensitivitySysChart"></canvas>
+    </div>
+    <div>
+      <h4>Загрузка касс по вариациям параметров</h4>
+      <canvas id="sensitivityUtilChart"></canvas>
+    </div>
+  </div>
+  <div style="margin-top:12px">
+    <h4>Итог</h4>
+    <div class="chart-stats">
+      <div>Наиболее чувствительный параметр: DepartmentCount. Диапазон изменения среднего времени: 6,273 мин.</div>
+      <div class="muted">Рекомендация: для параметров с большим диапазоном изменения требуется более точная их настройка</div>
+    </div>
+  </div>
+</div>
+
+
+    <div class="meta" style="margin-top:8px;">
+        <div class="muted">Отчёт сгенерирован автоматически. При проблемах проверьте в логе приложения корректность заполнения Lab2Results.</div>
+    </div>
+</div>
+
+<script>
+    // библиотека Chart.js уже подключена в head
+    Chart.defaults.font.family = "'Segoe UI', Tahoma, Arial, sans-serif";
+    Chart.defaults.color = '#223';
+    // annotation plugin registration (Chart.js v4 style)
+    if (Chart && Chart.registry && Chart.registry.getPlugin) {
+        // chartjs-plugin-annotation обычно регистрируется автоматически при подключении скрипта
+    }
+
+    // Вставляется блок функций для построения графиков
+    
+    function ensureArray(a) { return a || []; }
+
+    // Normality: histogram with chi-square line
+    function createNormalityChart(canvasId, data, label, color, chi2, df) {
+        try {
+            const arr = ensureArray(data);
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const bins = 15;
+            if (arr.length === 0) {
+                canvas.getContext('2d').fillText('Нет данных', 10, 20);
+                return;
+            }
+            const min = Math.min(...arr);
+            const max = Math.max(...arr);
+            const w = (max - min) || 1;
+            const binW = w / bins;
+            const hist = new Array(bins).fill(0);
+            arr.forEach(v => {
+                let idx = Math.floor((v - min) / binW);
+                if (idx < 0) idx = 0;
+                if (idx >= bins) idx = bins - 1;
+                hist[idx]++;
+            });
+            const labels = [];
+            for (let i=0;i<bins;i++){
+                const start = min + i*binW;
+                const mid = start + binW/2;
+                labels.push(mid.toFixed(2));
+            }
+            
+            // Find max frequency for chi-square line positioning
+            const maxFreq = Math.max(...hist);
+            const chiLineY = maxFreq * 0.9; // Position at 90% of max height
+            
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { 
+                            label: 'Частотное распределение', 
+                            data: hist, 
+                            backgroundColor: color+'88', 
+                            borderColor: color, 
+                            borderWidth: 1 
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: { 
+                        x: { 
+                            title: { 
+                                display: true, 
+                                text: label 
+                            } 
+                        }, 
+                        y: { 
+                            beginAtZero: true, 
+                            title: {
+                                display: true,
+                                text: 'Частота'
+                            } 
+                        } 
+                    },
+                    plugins: { 
+                        legend: { 
+                            position: 'top' 
+                        },
+                        annotation: {
+                            annotations: {
+                                chiLine: {
+                                    type: 'line',
+                                    yMin: chiLineY,
+                                    yMax: chiLineY,
+                                    borderColor: '#D0021B',
+                                    borderWidth: 2,
+                                    label: {
+                                        display: true,
+                                        content: 'χ² = ' + chi2.toFixed(2) + ' (df=' + df + ')',
+                                        position: 'end',
+                                        backgroundColor: '#D0021B',
+                                        color: 'white',
+                                        padding: 4
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        } catch(e){ console.error('createNormalityChart', e); }
+    }
+
+    // CI chart: два столбца - среднее значение и диапазон CI с подписью границ
+    function createCIChart(canvasId, ciData, label, color) {
+        try {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: ['Среднее значение', 'Диапазон CI'],
+                    datasets: [{ 
+                        label: label, 
+                        data: [ciData.mean, ciData.upper - ciData.lower], 
+                        backgroundColor: [color+'CC', '#F5A623CC'], 
+                        borderColor: [color, '#F5A623'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.dataIndex === 0) {
+                                        return 'Mean: ' + ciData.mean.toFixed(3) + (label.includes('%') ? '%' : ' мин');
+                                    } else {
+                                        return 'Диапазон CI: ' + (ciData.upper - ciData.lower).toFixed(3) + (label.includes('%') ? '%' : ' мин') + 
+                                               ' (от ' + ciData.lower.toFixed(2) + ' до ' + ciData.upper.toFixed(2) + ')';
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: { 
+                        y: { 
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: label
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(1) + (label.includes('%') ? '%' : '');
+                                }
+                            }
+                        } 
+                    }
+                },
+                plugins: [{
+                    id: 'ciRangeLabels',
+                    afterDraw: function(chart) {
+                        if (chart.data.datasets[0].data[1] > 0) {
+                            const meta = chart.getDatasetMeta(0);
+                            const bar = meta.data[1];
+                            if (!bar) return;
+                            
+                            const ctx = chart.ctx;
+                            const yScale = chart.scales.y;
+                            
+                            // Позиция для подписей
+                            const x = bar.x;
+                            const yTop = yScale.getPixelForValue(ciData.upper);
+                            const yBottom = yScale.getPixelForValue(ciData.lower);
+                            
+                            ctx.save();
+                            ctx.fillStyle = '#333';
+                            ctx.font = '12px sans-serif';
+                            ctx.textAlign = 'center';
+                            
+                            // Подпись верхней границы
+                            ctx.fillText(ciData.upper.toFixed(2), x, yTop - 5);
+                            // Подпись нижней границы
+                            ctx.fillText(ciData.lower.toFixed(2), x, yBottom + 15);
+                            
+                            // Стрелка вверх
+                            ctx.beginPath();
+                            ctx.moveTo(x - 5, yTop + 5);
+                            ctx.lineTo(x, yTop);
+                            ctx.lineTo(x + 5, yTop + 5);
+                            ctx.strokeStyle = '#333';
+                            ctx.stroke();
+                            
+                            // Стрелка вниз
+                            ctx.beginPath();
+                            ctx.moveTo(x - 5, yBottom - 5);
+                            ctx.lineTo(x, yBottom);
+                            ctx.lineTo(x + 5, yBottom - 5);
+                            ctx.stroke();
+                            
+                            ctx.restore();
+                        }
+                    }
+                }]
+            });
+        } catch(e){ console.error('createCIChart', e); }
+    }
+
+    // Accuracy chart
+    function createAccuracyChart(canvasId, accuracyData) {
+        try {
+            const data = ensureArray(accuracyData);
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            if (data.length===0) { 
+                canvas.getContext('2d').fillText('Нет данных', 10, 20); 
+                return; 
+            }
+            const labels = data.map(d=>d.n);
+            const sys = data.map(d=>d.sysError);
+            const util = data.map(d=>d.utilError);
+            new Chart(canvas, {
+                type: 'line',
+                data: { 
+                    labels: labels, 
+                    datasets: [
+                        { 
+                            label: 'Погрешность времени (%)', 
+                            data: sys, 
+                            borderColor: '#4A90E2', 
+                            backgroundColor: '#4A90E220', 
+                            fill: true, 
+                            tension: 0.25 
+                        },
+                        { 
+                            label: 'Погрешность загрузки (%)', 
+                            data: util, 
+                            borderColor: '#50E3C2', 
+                            backgroundColor: '#50E3C220', 
+                            fill: true, 
+                            tension: 0.25 
+                        }
+                    ]
+                },
+                options: { 
+                    responsive: true, 
+                    plugins: { 
+                        legend: { 
+                            position: 'top' 
+                        } 
+                    }, 
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            title: {
+                                display: true,
+                                text: 'Относительная погрешность (%)'
+                            } 
+                        }, 
+                        x: { 
+                            title: {
+                                display: true,
+                                text: 'Количество прогонов'
+                            } 
+                        } 
+                    } 
+                }
+            });
+        } catch(e){ console.error('createAccuracyChart', e); }
+    }
+
+    // Time series chart
+    function createTimeSeriesChart(canvasId, series, label) {
+        try {
+            const arr = ensureArray(series);
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            let points = [];
+            if (arr.length>0 && typeof arr[0] === 'object' && arr[0].hasOwnProperty('time')) {
+                points = arr.map(p => ({ x: p.time, y: p.value }));
+            } else {
+                points = arr.map((v,i) => ({ x: i, y: v }));
+            }
+            new Chart(canvas, {
+                type: 'scatter',
+                data: { 
+                    datasets: [{
+                        label: label || 'Series', 
+                        data: points, 
+                        borderColor: '#2c5282',
+                        backgroundColor: '#2c5282',
+                        pointRadius: 4,
+                        fill: false
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    scales: { 
+                        x: { 
+                            type: 'linear', 
+                            title: {
+                                display: true,
+                                text: 'Модельное время (мин)'
+                            }
+                        }, 
+                        y: { 
+                            title: {
+                                display: true,
+                                text: label
+                            }, 
+                            beginAtZero: false 
+                        } 
+                    }, 
+                    plugins: { 
+                        legend: { 
+                            position: 'top' 
+                        } 
+                    } 
+                }
+            });
+        } catch(e){ console.error('createTimeSeriesChart', e); }
+    }
+
+    // ACF chart
+    function createACFChart(canvasId, acfArray) {
+        try {
+            const arr = ensureArray(acfArray);
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const labels = arr.map(item => 'Lag ' + item.lag);
+            const values = arr.map(item => item.value);
+            new Chart(canvas, {
+                type: 'bar',
+                data: { 
+                    labels: labels, 
+                    datasets: [{
+                        label: 'ACF', 
+                        data: values, 
+                        backgroundColor: values.map(v => Math.abs(v) < 0.1 ? '#7ED321' : '#D0021B') 
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    scales: { 
+                        y: { 
+                            min: -1, 
+                            max: 1, 
+                            title: {
+                                display: true,
+                                text: 'ACF'
+                            } 
+                        } 
+                    }, 
+                    plugins: { 
+                        legend: { 
+                            display: false 
+                        }
+                    } 
+                }
+            });
+        } catch(e){ console.error('createACFChart', e); }
+    }
+
+    // Sensitivity chart
+    function createSensitivityChart(canvasId, sensArray, mode) {
+        try {
+            const arr = ensureArray(sensArray);
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            // group by parameter name
+            const groups = {};
+            arr.forEach(it => {
+                const p = it.parameter || 'param';
+                const v = it.value || it.val || 0;
+                if (!groups[p]) groups[p] = [];
+                groups[p].push({ 
+                    value: v, 
+                    meanSystem: it.meanSystemTime || 0, 
+                    meanUtil: it.meanUtilization || 0 
+                });
+            });
+            const datasets = [];
+            const palette = ['#4A90E2','#50E3C2','#F5A623','#D0021B','#7ED321','#3182CE','#8B5CF6'];
+            let idx=0;
+            for (const key in groups) {
+                const sorted = groups[key].sort((a,b) => a.value - b.value);
+                const data = sorted.map(x => ({
+                    x: x.value,
+                    y: mode === 'util' ? x.meanUtil * 100 : x.meanSystem
+                }));
+                datasets.push({ 
+                    label: key, 
+                    data: data, 
+                    borderColor: palette[idx % palette.length], 
+                    backgroundColor: palette[idx % palette.length]+'44',
+                    fill: false,
+                    tension: 0.2 
+                });
+                idx++;
+            }
+            new Chart(canvas, { 
+                type: 'line', 
+                data: { datasets: datasets }, 
+                options: { 
+                    responsive: true, 
+                    plugins: { 
+                        legend: { 
+                            position: 'top' 
+                        } 
+                    }, 
+                    scales: { 
+                        x: { 
+                            type: 'linear',
+                            title: {
+                                display: true,
+                                text: 'Значение параметра'
+                            } 
+                        }, 
+                        y: { 
+                            title: {
+                                display: true,
+                                text: mode==='util' ? 'Загрузка (%)' : 'Время (мин)'
+                            } 
+                        } 
+                    } 
+                } 
+            });
+        } catch(e){ console.error('createSensitivityChart', e); }
+    }
+
+
+    // Создаём графики после загрузки DOM
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+            console.info('Запуск создания графиков...');
+            createNormalityChart('normalitySysChart', [11.118646577634054,10.544431101725083,14.387613531651782,12.156001893198477,11.542038416541184,11.82019595534263,11.377761628150635,11.391461647707677,10.985383487697645,10.812362983041186,12.012279368675744,14.000169830907634,13.087441718327899,10.456626911931489,11.540440040596984,11.576179417008905,12.122502631060723,10.051254956527291,10.913080509477629,11.1851998711009,11.617243645500682,12.353155761375803,11.393502621931695,10.523301146934672,10.56960322533519,10.964511178000299,12.286563711597484,10.378615465537683,11.53773277077786,11.006612912573386], 'Время в системе (мин)', '#4A90E2', 1.2000000000000002, 3);
+createNormalityChart('normalityUtilChart', [21.009485320970356,24.901484425899582,25.703979882873597,22.211316935976694,24.305429599884867,27.449806848411125,24.797002697560032,24.389209040767383,26.06664221608856,19.419953884874012,24.095148793055568,24.68858913190239,25.59167030987638,23.78119349740149,24.5498159182257,27.668418999909818,24.627264700656408,23.225436365424166,24.75579905603351,20.906782903310408,24.44699009201276,24.901808742127784,27.226172480604703,25.782681213700105,20.04050350453025,23.369546820581682,24.092890530090852,25.28049592477292,24.359477054519534,24.304105091981658], 'Загрузка касс (%)', '#50E3C2', 13.200000000000001, 3);
+createCIChart('ciSysChart', {"mean":11.677648657623974,"lower":11.192796364679252,"upper":12.162500950568697,"margin":0.48485229294472326}, 'Время в системе (мин)', '#4A90E2');
+createCIChart('ciUtilChart', {"mean":23.68691057474561,"lower":22.61949519394123,"upper":24.754325955549994,"margin":1.0674153808043823}, 'Загрузка касс (%)', '#50E3C2');
+createAccuracyChart('accuracyChart', [{"n":5,"sysError":14.373930431597712,"utilError":6.143746226368905},{"n":10,"sysError":7.079970267071421,"utilError":7.379060077942895},{"n":15,"sysError":4.983145497220233,"utilError":5.090384029366015},{"n":20,"sysError":4.151968492631248,"utilError":4.5063512079217025},{"n":30,"sysError":2.9424219417570985,"utilError":3.537311864227413},{"n":40,"sysError":2.5580405488931333,"utilError":3.2867869389111855},{"n":50,"sysError":2.303954742900137,"utilError":2.9359037051163392},{"n":75,"sysError":1.803474615573533,"utilError":2.3586533206582305},{"n":100,"sysError":1.53327330798331,"utilError":2.108598113576003}]);
+createTimeSeriesChart('transientSeriesChart', [{"time":48.43569178068276,"value":14.754881770865419},{"time":145.30707534204828,"value":10.677101233096442},{"time":242.1784589034138,"value":10.30291878948063},{"time":339.0498424647793,"value":10.149525343350767},{"time":435.92122602614484,"value":11.682792267611926},{"time":532.7926095875104,"value":9.881027601585084},{"time":629.6639931488759,"value":9.437676330861228},{"time":726.5353767102414,"value":11.35226275643998},{"time":823.4067602716069,"value":9.723168657688156},{"time":920.2781438329724,"value":11.892836500360762}], 'Время в системе (мин)');
+createACFChart('acfChart', [{"lag":1,"value":0.08643391500815653},{"lag":2,"value":0.008333842070843063},{"lag":3,"value":0.02359742564833325}]);
+createSensitivityChart('sensitivitySysChart', [{"parameter":"CheckoutCount","value":1,"meanSystemTime":12.274079163704593,"stdSystemTime":1.1004191439950122,"meanUtilization":0.5319154283647297,"stdUtilization":0.04497811121231179},{"parameter":"CheckoutCount","value":2,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutCount","value":3,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.1744943524430099,"stdUtilization":0.018199218463023723},{"parameter":"CheckoutCount","value":4,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.13087076433225742,"stdUtilization":0.013649413847267797},{"parameter":"CheckoutCount","value":5,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.10469661146580594,"stdUtilization":0.010919531077814239},{"parameter":"MeanInterArrivalTime","value":3,"meanSystemTime":14.65063587504325,"stdSystemTime":1.1911224450501976,"meanUtilization":0.41812462960464697,"stdUtilization":0.006288569224718889},{"parameter":"MeanInterArrivalTime","value":4,"meanSystemTime":12.983048038009436,"stdSystemTime":1.1917520677459434,"meanUtilization":0.3164443198780463,"stdUtilization":0.019320300249728695},{"parameter":"MeanInterArrivalTime","value":5,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"MeanInterArrivalTime","value":6,"meanSystemTime":11.107228458659664,"stdSystemTime":0.31273379320818046,"meanUtilization":0.22543761779267144,"stdUtilization":0.00785968683810653},{"parameter":"MeanInterArrivalTime","value":7,"meanSystemTime":11.078233294097332,"stdSystemTime":0.3769671962673937,"meanUtilization":0.18864948479593066,"stdUtilization":0.02923519893843227},{"parameter":"CheckoutTimeMax","value":2,"meanSystemTime":10.503576930924666,"stdSystemTime":0.6625337793630783,"meanUtilization":0.1572705238669763,"stdUtilization":0.021819418040140204},{"parameter":"CheckoutTimeMax","value":3,"meanSystemTime":11.137806321003103,"stdSystemTime":0.6192043913731488,"meanUtilization":0.2176949528111487,"stdUtilization":0.02389474076290432},{"parameter":"CheckoutTimeMax","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutTimeMax","value":5,"meanSystemTime":13.030433111192899,"stdSystemTime":1.7117396579508526,"meanUtilization":0.2893561273770422,"stdUtilization":0.022195120171639836},{"parameter":"CheckoutTimeMax","value":6,"meanSystemTime":14.043275822356753,"stdSystemTime":2.460119257653169,"meanUtilization":0.38198060602408895,"stdUtilization":0.03886483078376538},{"parameter":"DepartmentCount","value":1,"meanSystemTime":5.7909840577895215,"stdSystemTime":0.5013114340266508,"meanUtilization":0.2576428422899571,"stdUtilization":0.028685181323131442},{"parameter":"DepartmentCount","value":2,"meanSystemTime":6.809393631777575,"stdSystemTime":0.4999059074071489,"meanUtilization":0.25538368310420584,"stdUtilization":0.026983510578698838},{"parameter":"DepartmentCount","value":3,"meanSystemTime":7.777109967934773,"stdSystemTime":0.5906878242428711,"meanUtilization":0.22620908753017152,"stdUtilization":0.009187540165688578},{"parameter":"DepartmentCount","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437}], 'system');
+createSensitivityChart('sensitivityUtilChart', [{"parameter":"CheckoutCount","value":1,"meanSystemTime":12.274079163704593,"stdSystemTime":1.1004191439950122,"meanUtilization":0.5319154283647297,"stdUtilization":0.04497811121231179},{"parameter":"CheckoutCount","value":2,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutCount","value":3,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.1744943524430099,"stdUtilization":0.018199218463023723},{"parameter":"CheckoutCount","value":4,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.13087076433225742,"stdUtilization":0.013649413847267797},{"parameter":"CheckoutCount","value":5,"meanSystemTime":12.60139005208074,"stdSystemTime":2.0696473952011587,"meanUtilization":0.10469661146580594,"stdUtilization":0.010919531077814239},{"parameter":"MeanInterArrivalTime","value":3,"meanSystemTime":14.65063587504325,"stdSystemTime":1.1911224450501976,"meanUtilization":0.41812462960464697,"stdUtilization":0.006288569224718889},{"parameter":"MeanInterArrivalTime","value":4,"meanSystemTime":12.983048038009436,"stdSystemTime":1.1917520677459434,"meanUtilization":0.3164443198780463,"stdUtilization":0.019320300249728695},{"parameter":"MeanInterArrivalTime","value":5,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"MeanInterArrivalTime","value":6,"meanSystemTime":11.107228458659664,"stdSystemTime":0.31273379320818046,"meanUtilization":0.22543761779267144,"stdUtilization":0.00785968683810653},{"parameter":"MeanInterArrivalTime","value":7,"meanSystemTime":11.078233294097332,"stdSystemTime":0.3769671962673937,"meanUtilization":0.18864948479593066,"stdUtilization":0.02923519893843227},{"parameter":"CheckoutTimeMax","value":2,"meanSystemTime":10.503576930924666,"stdSystemTime":0.6625337793630783,"meanUtilization":0.1572705238669763,"stdUtilization":0.021819418040140204},{"parameter":"CheckoutTimeMax","value":3,"meanSystemTime":11.137806321003103,"stdSystemTime":0.6192043913731488,"meanUtilization":0.2176949528111487,"stdUtilization":0.02389474076290432},{"parameter":"CheckoutTimeMax","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437},{"parameter":"CheckoutTimeMax","value":5,"meanSystemTime":13.030433111192899,"stdSystemTime":1.7117396579508526,"meanUtilization":0.2893561273770422,"stdUtilization":0.022195120171639836},{"parameter":"CheckoutTimeMax","value":6,"meanSystemTime":14.043275822356753,"stdSystemTime":2.460119257653169,"meanUtilization":0.38198060602408895,"stdUtilization":0.03886483078376538},{"parameter":"DepartmentCount","value":1,"meanSystemTime":5.7909840577895215,"stdSystemTime":0.5013114340266508,"meanUtilization":0.2576428422899571,"stdUtilization":0.028685181323131442},{"parameter":"DepartmentCount","value":2,"meanSystemTime":6.809393631777575,"stdSystemTime":0.4999059074071489,"meanUtilization":0.25538368310420584,"stdUtilization":0.026983510578698838},{"parameter":"DepartmentCount","value":3,"meanSystemTime":7.777109967934773,"stdSystemTime":0.5906878242428711,"meanUtilization":0.22620908753017152,"stdUtilization":0.009187540165688578},{"parameter":"DepartmentCount","value":4,"meanSystemTime":12.064128771502498,"stdSystemTime":1.9772548476746463,"meanUtilization":0.23690648569529874,"stdUtilization":0.016170395849790437}], 'util');
+
+        } catch (e) {
+            console.error('Ошибка при создании графиков:', e);
+        }
+    });
+</script>
+</body>
+</html>
